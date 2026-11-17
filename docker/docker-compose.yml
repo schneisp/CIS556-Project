@@ -1,0 +1,49 @@
+# =====================================================================
+# CIS 556 Movie Database
+# MovieLens + IMDb
+# Shared PostgreSQL Environment
+# =====================================================================
+name: cis556-movies
+services:
+  db:
+    image: postgres:16.4
+    container_name: cis556-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cis556_movies}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-moviedb}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Run schema automatically on first startup
+      - ./schema/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      # MovieLens + IMDb datasets
+      - ./data:/data:ro
+    shm_size: 1gb
+    command:
+      - "postgres"
+      - "-c"
+      - "timezone=UTC"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=64MB"
+      - "-c"
+      - "maintenance_work_mem=256MB"
+      - "-c"
+      - "effective_cache_size=1536MB"
+      - "-c"
+      - "max_parallel_workers_per_gather=2"
+      - "-c"
+      - "track_io_timing=on"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cis556_movies} -d ${POSTGRES_DB:-moviedb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+volumes:
+  pgdata:
