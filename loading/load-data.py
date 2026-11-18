@@ -43,22 +43,38 @@ CREATE TABLE IF NOT EXISTS IMDBNameBasics (
     PRIMARY KEY (movieId)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
-    movieId INT NOT NULL,
-    imdbId INT NOT NULL,
-    tmdbId INT NOT NULL,
-    PRIMARY KEY (movieId)
+    titleId VARCHAR(255) NOT NULL,
+    ordering INT NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    region VARCHAR(255),
+    language VARCHAR(255),
+    endYear INT,
+    runtimeMinutes INT NOT NULL,
+    genre VARCHAR(255) NOT NULL,
+    isOriginalTitle BOOLEAN NOT NULL,
+    PRIMARY KEY (tconst, titleType, primaryTitle, genre)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
-    movieId INT NOT NULL,
-    imdbId INT NOT NULL,
-    tmdbId INT NOT NULL,
-    PRIMARY KEY (movieId)
+    tconst VARCHAR(255) NOT NULL,
+    titleType VARCHAR(255) NOT NULL,
+    primaryTitle VARCHAR(255) NOT NULL,
+    originalTitle VARCHAR(255) NOT NULL,
+    isAdult BOOLEAN NOT NULL,
+    startYear INT,
+    endYear INT,
+    runtimeMinutes INT NOT NULL,
+    genre VARCHAR(255) NOT NULL,
+    PRIMARY KEY (tconst, titleType, primaryTitle, genre)
 );
-CREATE TABLE IF NOT EXISTS IMDBTitleCrew (
-    movieId INT NOT NULL,
-    imdbId INT NOT NULL,
-    tmdbId INT NOT NULL,
-    PRIMARY KEY (movieId)
+CREATE TABLE IF NOT EXISTS IMDBTitleCrewDirectors (
+    tconst VARCHAR(255) NOT NULL,
+    director VARCHAR(255) NOT NULL,
+    PRIMARY KEY (tconst, director)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitleCrewWriters (
+    tconst VARCHAR(255) NOT NULL,
+    writer VARCHAR(255) NOT NULL,
+    PRIMARY KEY (tconst, writer)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleEpisode (
     tconst VARCHAR(255) NOT NULL,
