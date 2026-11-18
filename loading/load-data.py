@@ -9,7 +9,7 @@ DB_PARAMETERS = {
 }
 
 table_creation = """
-DROP TABLE MovieLensTags, MovieLensRatings, MovieLensMovies, MovieLensLinks;
+DROP TABLE IF EXISTS MovieLensTags, MovieLensRatings, MovieLensMovies, MovieLensLinks, IMDBNameBasicsProfessions, IMDBNameBasicsTitles, IMDBTitleAkas, IMDBTitleBasics, IMDBTitleCrewDirectors, IMDBTitleCrewWriters, IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings;
 CREATE TABLE IF NOT EXISTS MovieLensTags (
     userId INT NOT NULL,
     movieId INT NOT NULL,
@@ -36,11 +36,21 @@ CREATE TABLE IF NOT EXISTS MovieLensLinks (
     tmdbId INT NOT NULL,
     PRIMARY KEY (movieId)
 );
-CREATE TABLE IF NOT EXISTS IMDBNameBasics (
-    movieId INT NOT NULL,
-    imdbId INT NOT NULL,
-    tmdbId INT NOT NULL,
-    PRIMARY KEY (movieId)
+CREATE TABLE IF NOT EXISTS IMDBNameBasicsProfessions (
+    nconst VARCHAR(255) NOT NULL,
+    primaryName VARCHAR(255) NOT NULL,
+    birthYear INT NOT NULL,
+    deathYear INT,
+    profession VARCHAR(255) NOT NULL,
+    PRIMARY KEY (nconst, primaryName, profession)
+);
+CREATE TABLE IF NOT EXISTS IMDBNameBasicsTitles (
+    nconst VARCHAR(255) NOT NULL,
+    primaryName VARCHAR(255) NOT NULL,
+    birthYear INT NOT NULL,
+    deathYear INT,
+    knownForTitle VARCHAR(255) NOT NULL,
+    PRIMARY KEY (nconst, primaryName, knownForTitle)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
     titleId VARCHAR(255) NOT NULL,
@@ -48,11 +58,9 @@ CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
     title VARCHAR(255) NOT NULL,
     region VARCHAR(255),
     language VARCHAR(255),
-    endYear INT,
-    runtimeMinutes INT NOT NULL,
-    genre VARCHAR(255) NOT NULL,
+    types VARCHAR(255),
     isOriginalTitle BOOLEAN NOT NULL,
-    PRIMARY KEY (tconst, titleType, primaryTitle, genre)
+    PRIMARY KEY (titleId, ordering)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
     tconst VARCHAR(255) NOT NULL,
