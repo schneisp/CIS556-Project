@@ -10,9 +10,9 @@ services:
     container_name: cis556-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-cis556_movies}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-moviedb}
+      POSTGRES_USER: cis556_movies
+      POSTGRES_PASSWORD: abc123
+      POSTGRES_DB: moviedb
       TZ: UTC
       PGTZ: UTC
     ports:
@@ -41,7 +41,7 @@ services:
       - "-c"
       - "track_io_timing=on"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cis556_movies} -d ${POSTGRES_DB:-moviedb}"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 10s
       timeout: 5s
       retries: 5
