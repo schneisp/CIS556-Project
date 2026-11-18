@@ -35,7 +35,53 @@ CREATE TABLE IF NOT EXISTS MovieLensLinks (
     imdbId INT NOT NULL,
     tmdbId INT NOT NULL,
     PRIMARY KEY (movieId)
-)
+);
+CREATE TABLE IF NOT EXISTS IMDBNameBasics (
+    movieId INT NOT NULL,
+    imdbId INT NOT NULL,
+    tmdbId INT NOT NULL,
+    PRIMARY KEY (movieId)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
+    movieId INT NOT NULL,
+    imdbId INT NOT NULL,
+    tmdbId INT NOT NULL,
+    PRIMARY KEY (movieId)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
+    movieId INT NOT NULL,
+    imdbId INT NOT NULL,
+    tmdbId INT NOT NULL,
+    PRIMARY KEY (movieId)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitleCrew (
+    movieId INT NOT NULL,
+    imdbId INT NOT NULL,
+    tmdbId INT NOT NULL,
+    PRIMARY KEY (movieId)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitleEpisode (
+    tconst VARCHAR(255) NOT NULL,
+    parentTconst VARCHAR(255) NOT NULL,
+    seasonNumber INT,
+    episodeNumber INT,
+    PRIMARY KEY (tconst, parentTconst)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitlePrincipals (
+    tconst VARCHAR(255) NOT NULL,
+    ordering INT NOT NULL,
+    nconst VARCHAR(255) NOT NULL,
+    category VARCHAR(255) NOT NULL,
+    job VARCHAR(255),
+    character VARCHAR(255) NOT NULL,
+    PRIMARY KEY (tconst, nconst, character)
+);
+CREATE TABLE IF NOT EXISTS IMDBTitleRatings (
+    tconst VARCHAR(255) NOT NULL,
+    averageRating DECIMAL(10, 2) NOT NULL,
+    numVotes INT NOT NULL,
+    PRIMARY KEY (tconst)
+);
 """
 
 try:
