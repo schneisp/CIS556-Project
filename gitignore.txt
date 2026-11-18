@@ -1,0 +1,12 @@
+# Local settings and secrets - never commit
+.env
+
+# Raw MovieLens and IMDb files (large, shared through Google Drive)
+data/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
