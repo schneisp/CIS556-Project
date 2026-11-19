@@ -116,8 +116,19 @@ MovieLensMoviesSmall = {"table": "MovieLensMovies", "path": "../data/ml-latest-s
 MovieLensRatingsSmall = {"table": "MovieLensRatings", "path": "../data/ml-latest-small/ratings.csv"}
 MovieLensTagsSmall = {"table": "MovieLensTags", "path": "../data/ml-latest-small/tags.csv"}
 
+#IMDB Set
+IMDBNameBasicsProfessions = {"table": "IMDBNameBasicsProfessions", "path": "../data/imdb/name.basics.tsv"}
+IMDBNameBasicsTitles = {"table": "IMDBNameBasicsTitles", "path": "../data/imdb/name.basics.tsv"}
+IMDBTitleAKAs = {"table": "IMDBTitleAkas", "path": "../data/imdb/title.akas.tsv"}
+IMDBTitleBasics = {"table": "IMDBTitleBasics", "path": "../data/imdb/title.basics.tsv"}
+IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "path": "../data/imdb/title.crew.tsv"}
+IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "path": "../data/imdb/title.crew.tsv"}
+IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv"}
+IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv"}
+IMDBTitleRatings = {"table": "IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv"}
+
 def buildInsert(table,values):
-    insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ")"
+    insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ");"
     return insertRecordStatement
 
 try:
