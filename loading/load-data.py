@@ -1,3 +1,5 @@
+from io import StringIO
+
 import psycopg
 import csv
 from datetime import datetime, timezone
@@ -42,17 +44,17 @@ CREATE TABLE IF NOT EXISTS MovieLensLinks (
 CREATE TABLE IF NOT EXISTS IMDBNameBasicsProfessions (
     nconst VARCHAR(255) NOT NULL,
     primaryName VARCHAR(255) NOT NULL,
-    birthYear INT NOT NULL,
+    birthYear INT,
     deathYear INT,
-    profession VARCHAR(255) NOT NULL,
+    profession VARCHAR(255),
     PRIMARY KEY (nconst, primaryName, profession)
 );
 CREATE TABLE IF NOT EXISTS IMDBNameBasicsTitles (
     nconst VARCHAR(255) NOT NULL,
     primaryName VARCHAR(255) NOT NULL,
-    birthYear INT NOT NULL,
+    birthYear INT,
     deathYear INT,
-    knownForTitle VARCHAR(255) NOT NULL,
+    knownForTitle VARCHAR(255),
     PRIMARY KEY (nconst, primaryName, knownForTitle)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
@@ -179,7 +181,27 @@ try:
                     values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
                     cursor.execute(buildInsert(MovieLensTagsSmall["table"], values))
 
-            cursor.execute("select * from MovieLensTags")
+            with open(IMDBNameBasicsProfessions["path"], "r", encoding="utf-8") as file:
+                next(file)
+                myCSV = csv.reader(file, delimiter="\t")
+                for line in myCSV:
+                    values = ["NULL" if x.strip() == "\\N" else x for x in line]
+                    values = [values[0], values[1], values[2], values[3], values[4]]
+                    values = [x.strip().replace("'", "''").strip("'") for x in values]
+                    print(values)
+                    if values[4].__contains__(","):
+                        professionList = values[4].split(',')
+                        for profession in professionList:
+                            values = [values[0], values[1], values[2], values[3], profession]
+                            values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__("NULL") else x.strip() for x in values]
+                            cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+                    else:
+                        if values[4] == "NULL": values[4] = "unknown"
+                        values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x in values]
+                        cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+
+
+            cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
