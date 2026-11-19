@@ -1,5 +1,6 @@
 import psycopg
 import csv
+from datetime import datetime, timezone
 from docutils.writers import null
 
 DB_PARAMETERS = {
@@ -22,7 +23,7 @@ CREATE TABLE IF NOT EXISTS MovieLensTags (
 CREATE TABLE IF NOT EXISTS MovieLensRatings (
     userId INT NOT NULL,
     movieId INT NOT NULL,
-    rating INT NOT NULL,
+    rating DECIMAL NOT NULL,
     timestamp TIMESTAMP NOT NULL,
     PRIMARY KEY (userId, movieId)
 );
@@ -129,8 +130,6 @@ try:
                 myCSV = csv.reader(file)
                 next(file)
                 for line in myCSV:
-                    #if line.strip() != '':
-                    #    values = line.split(",")
                         values = ["NULL" if x.strip() == "" else x for x in line]
                         cursor.execute(buildInsert(MovieLensLinksSmall["table"],values))
 
@@ -149,7 +148,15 @@ try:
                             values = [x.replace("'", "''") for x in values]
                             values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
                             cursor.execute(buildInsert(MovieLensMoviesSmall["table"], values))
-            cursor.execute("select * from MovieLensMovies")
+
+            with open(MovieLensRatingsSmall["path"], "r", encoding="utf-8") as file:
+                next(file)
+                myCSV = csv.reader(file)
+                for line in myCSV:
+                    values = ["NULL" if x.strip() == "" else x for x in line]
+                    values[3] = "'"+datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")+"'"
+                    cursor.execute(buildInsert(MovieLensRatingsSmall["table"], values))
+            cursor.execute("select * from MovieLensRatings")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
