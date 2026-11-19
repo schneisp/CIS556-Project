@@ -1,4 +1,5 @@
 import psycopg
+import csv
 from docutils.writers import null
 
 DB_PARAMETERS = {
@@ -108,6 +109,11 @@ CREATE TABLE IF NOT EXISTS IMDBTitleRatings (
     PRIMARY KEY (tconst)
 );
 """
+#MovieLens Small Set
+MovieLensLinksSmall = {"table": "MovieLensLinks", "path": "../data/ml-latest-small/links.csv"}
+MovieLensMoviesSmall = {"table": "MovieLensMovies", "path": "../data/ml-latest-small/movies.csv"}
+MovieLensRatingsSmall = {"table": "MovieLensRatings", "path": "../data/ml-latest-small/ratings.csv"}
+MovieLensTagsSmall = {"table": "MovieLensTags", "path": "../data/ml-latest-small/tags.csv"}
 
 def buildInsert(table,values):
     insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ")"
@@ -119,14 +125,31 @@ try:
             print("Connected to database")
             cursor.execute(table_creation)
             #ml small links
-            with open("../data/ml-latest-small/links.csv", "r", encoding="utf-8") as file:
+            with open(MovieLensLinksSmall["path"], "r", encoding="utf-8") as file:
+                myCSV = csv.reader(file)
                 next(file)
-                for line in file:
-                    if line.strip() != '':
-                        values = line.split(",")
-                        values=["NULL" if x.strip() == "" else x for x in values]
-                        cursor.execute(buildInsert("MovieLensLinks",values))
-            cursor.execute("select * from MovieLensLinks where imdbID IS NULL or tmdbId IS NULL")
+                for line in myCSV:
+                    #if line.strip() != '':
+                    #    values = line.split(",")
+                        values = ["NULL" if x.strip() == "" else x for x in line]
+                        cursor.execute(buildInsert(MovieLensLinksSmall["table"],values))
+
+            with open(MovieLensMoviesSmall["path"], "r", encoding="utf-8") as file:
+                next(file)
+                myCSV = csv.reader(file)
+                for line in myCSV:
+                        values = ["NULL" if x.strip() == "" else x for x in line]
+                        if values[2].__contains__("|"):
+                            for genre in values[2].strip().split("|"):
+                                singleEntry = [values[0],values[1],genre]
+                                singleEntry = [x.replace("'","''") for x in singleEntry]
+                                singleEntry = ["'"+x.strip()+"'" if not x.isnumeric() else x.strip() for x in singleEntry]
+                                cursor.execute(buildInsert(MovieLensMoviesSmall["table"], singleEntry))
+                        else:
+                            values = [x.replace("'", "''") for x in values]
+                            values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
+                            cursor.execute(buildInsert(MovieLensMoviesSmall["table"], values))
+            cursor.execute("select * from MovieLensMovies")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
