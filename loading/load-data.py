@@ -156,7 +156,19 @@ try:
                     values = ["NULL" if x.strip() == "" else x for x in line]
                     values[3] = "'"+datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")+"'"
                     cursor.execute(buildInsert(MovieLensRatingsSmall["table"], values))
-            cursor.execute("select * from MovieLensRatings")
+
+            with open(MovieLensTagsSmall["path"], "r", encoding="utf-8") as file:
+                next(file)
+                myCSV = csv.reader(file)
+                for line in myCSV:
+                    values = ["NULL" if x.strip() == "" else x for x in line]
+                    values[3] =datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime(
+                        "%Y-%m-%d %H:%M:%S")
+                    values = [x.replace("'", "''") for x in values]
+                    values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
+                    cursor.execute(buildInsert(MovieLensTagsSmall["table"], values))
+
+            cursor.execute("select * from MovieLensTags")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
