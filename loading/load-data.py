@@ -1,4 +1,5 @@
 import psycopg
+from docutils.writers import null
 
 DB_PARAMETERS = {
     "host": "localhost",
@@ -32,8 +33,8 @@ CREATE TABLE IF NOT EXISTS MovieLensMovies (
 );
 CREATE TABLE IF NOT EXISTS MovieLensLinks (
     movieId INT NOT NULL,
-    imdbId INT NOT NULL,
-    tmdbId INT NOT NULL,
+    imdbId INT,
+    tmdbId INT,
     PRIMARY KEY (movieId)
 );
 CREATE TABLE IF NOT EXISTS IMDBNameBasicsProfessions (
@@ -108,11 +109,27 @@ CREATE TABLE IF NOT EXISTS IMDBTitleRatings (
 );
 """
 
+def buildInsert(table,values):
+    insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ")"
+    return insertRecordStatement
+
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
         with conn.cursor() as cursor:
             print("Connected to database")
             cursor.execute(table_creation)
+            #ml small links
+            with open("../data/ml-latest-small/links.csv", "r", encoding="utf-8") as file:
+                next(file)
+                for line in file:
+                    if line.strip() != '':
+                        values = line.split(",")
+                        values=["NULL" if x.strip() == "" else x for x in values]
+                        cursor.execute(buildInsert("MovieLensLinks",values))
+            cursor.execute("select * from MovieLensLinks where imdbID IS NULL or tmdbId IS NULL")
+            rows = cursor.fetchall()
+            for row in rows:
+                print(row)
 
 except psycopg.Error as e:
     print("Error while connecting to PostgreSQL", e)
