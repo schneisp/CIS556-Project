@@ -188,7 +188,7 @@ try:
                     values = ["NULL" if x.strip() == "\\N" else x for x in line]
                     values = [values[0], values[1], values[2], values[3], values[4]]
                     values = [x.strip().replace("'", "''").strip("'") for x in values]
-                    print(values)
+                    #print(values)
                     if values[4].__contains__(","):
                         professionList = values[4].split(',')
                         for profession in professionList:
@@ -200,6 +200,24 @@ try:
                         values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x in values]
                         cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
 
+            with open(IMDBNameBasicsTitles["path"], "r", encoding="utf-8") as file:
+                next(file)
+                myCSV = csv.reader(file, delimiter="\t")
+                for line in myCSV:
+                    values = ["NULL" if x.strip() == "\\N" else x for x in line]
+                    values = [values[0], values[1], values[2], values[3], values[5]]
+                    values = [x.strip().replace("'", "''").strip("'") for x in values]
+                    print(values)
+                    if values[4].__contains__(","):
+                        professionList = values[4].split(',')
+                        for profession in professionList:
+                            values = [values[0], values[1], values[2], values[3], profession]
+                            values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__("NULL") else x.strip() for x in values]
+                            cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+                    else:
+                        if values[4] == "NULL": values[4] = "unknown"
+                        values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x in values]
+                        cursor.execute(buildInsert(IMDBNameBasicsTitles["table"], values))
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
