@@ -376,7 +376,7 @@ file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
              IMDBTitleBasics, IMDBTitleCrewDirectors,
              IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
 
-file_list = [IMDBTitlePrincipals]
+#file_list = [IMDBTitlePrincipals]
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
