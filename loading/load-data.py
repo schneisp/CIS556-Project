@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS IMDBTitlePrincipals (
     ordering INT NOT NULL,
     nconst VARCHAR(255) NOT NULL,
     category VARCHAR(255) NOT NULL,
-    job VARCHAR(255),
+    job TEXT,
     character TEXT NOT NULL,
     PRIMARY KEY (tconst, ordering, nconst, character)
 );
@@ -112,12 +112,31 @@ CREATE TABLE IF NOT EXISTS IMDBTitleRatings (
     numVotes INT NOT NULL,
     PRIMARY KEY (tconst)
 );
+CREATE TABLE IF NOT EXISTS MovieLensGenomeTags (
+    tagId INT NOT NULL,
+    tag TEXT,
+    PRIMARY KEY (tagId)
+);
+CREATE TABLE IF NOT EXISTS MovieLensGenomeScores (
+    movieId INT NOT NULL,
+    tagId INT NOT NULL,
+    relevance float,
+    PRIMARY KEY (movieId, tagId)
+);
 """
 #MovieLens Small Set
 MovieLensLinksSmall = {"table": "MovieLensLinks", "path": "../data/ml-latest-small/links.csv"}
 MovieLensMoviesSmall = {"table": "MovieLensMovies", "path": "../data/ml-latest-small/movies.csv"}
 MovieLensRatingsSmall = {"table": "MovieLensRatings", "path": "../data/ml-latest-small/ratings.csv"}
 MovieLensTagsSmall = {"table": "MovieLensTags", "path": "../data/ml-latest-small/tags.csv"}
+
+#MovieLens Full Set
+MovieLensLinks = {"table": "MovieLensLinks", "path": "../data/ml-25m/links.csv"}
+MovieLensMovies = {"table": "MovieLensMovies", "path": "../data/ml-25m/movies.csv"}
+MovieLensRatings = {"table": "MovieLensRatings", "path": "../data/ml-25m/ratings.csv"}
+MovieLensTags = {"table": "MovieLensTags", "path": "../data/ml-25m/tags.csv"}
+MovieLensGenomeTags = {"table": "MovieLensGenomeTags", "path": "../data/ml-25m/genome-tags.csv"}
+MovieLensGenomeScores = {"table": "MovieLensGenomeScores", "path": "../data/ml-25m/genome-scores.csv"}
 
 #IMDB Set
 IMDBNameBasicsProfessions = {"table": "IMDBNameBasicsProfessions", "path": "../data/imdb/name.basics.tsv"}
@@ -361,7 +380,7 @@ def IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals):
                         "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
                             "NULL") else x.strip() for x in values]
                     values[5] = "'" + values[5].strip("'") + "'"
-                    print(values)
+                    #print(values)
                     cursor.execute(buildInsert(IMDBTitlePrincipals["table"], values))
             else:
                 values[5] = values[5].strip("[").strip("]").strip("\"")
@@ -369,7 +388,7 @@ def IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals):
                 values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
                           in values]
                 values[5] = "'"+values[5].strip("'")+"'"
-                print(values)
+                #print(values)
                 cursor.execute(buildInsert(IMDBTitlePrincipals["table"], values))
     print("IMDBTitlePrincipals Inserted")
 
@@ -382,9 +401,33 @@ def IMDBTitleRatingsInsert(cursor, IMDBTitleRatings):
             values = ["NULL" if x.strip() == "\\N" else x for x in line]
             values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
                       in values]
-            print(values)
+            #print(values)
             cursor.execute(buildInsert(IMDBTitleRatings["table"], values))
     print("IMDBTitleRatings Inserted")
+
+def MovieLensGenomeTagsInsert(cursor, MovieLensGenomeTags):
+    print("MovieLensGenomeTags inserting")
+    with open(MovieLensGenomeTags["path"], "r", encoding="utf-8") as file:
+        myCSV = csv.reader(file)
+        next(file)
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "" else x for x in line]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            values[1] = "'" + values[1] + "'"
+            #print(values)
+            cursor.execute(buildInsert(MovieLensGenomeTags["table"], values))
+    print("MovieLensGenomeTags Inserted")
+
+def MovieLensGenomeScoresInsert(cursor, MovieLensGenomeScores):
+    print("MovieLensGenomeScores inserting")
+    with open(MovieLensGenomeScores["path"], "r", encoding="utf-8") as file:
+        myCSV = csv.reader(file)
+        next(file)
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "" else x for x in line]
+            print(values)
+            cursor.execute(buildInsert(MovieLensGenomeScores["table"], values))
+    print("MovieLensGenomeScores Inserted")
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
@@ -414,9 +457,13 @@ try:
 
 #            IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode)
 
-            IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals)
+#            IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals)
 
 #            IMDBTitleRatingsInsert(cursor, IMDBTitleRatings)
+
+#            MovieLensGenomeTagsInsert(cursor, MovieLensGenomeTags)
+
+            MovieLensGenomeTagsInsert(cursor, MovieLensGenomeTags)
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
