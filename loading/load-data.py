@@ -436,34 +436,29 @@ try:
             cursor.execute(table_creation)
             #ml small links
 #            MovieLensLinksInsert(cursor, MovieLensLinksSmall)
-
 #            MovieLensMoviesInsert(cursor, MovieLensMoviesSmall)
-
 #            MovieLensRatingsInsert(cursor, MovieLensRatingsSmall)
-
 #            MovieLensTagsInsert(cursor, MovieLensTagsSmall)
 
-#            IMDBNameBasicsProfessionsInsert(cursor, IMDBNameBasicsProfessions)
-
-#            IMDBBasicsTitleInsert(cursor, IMDBNameBasicsTitles)
-
-#            IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs)
-
-#            IMDBTitleBasicsInsert(cursor, IMDBTitleBasics)
-
-#            IMDBTitleCrewDirectorsInsert(cursor, IMDBTitleCrewDirectors)
-
-#            IMDBTitleCrewWritersInsert(cursor, IMDBTitleCrewWriters)
-
-#            IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode)
-
-#            IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals)
-
-#            IMDBTitleRatingsInsert(cursor, IMDBTitleRatings)
-
-#            MovieLensGenomeTagsInsert(cursor, MovieLensGenomeTags)
-
+            #Insert MovieLens Dataset
+            MovieLensLinksInsert(cursor, MovieLensLinks)
+            MovieLensMoviesInsert(cursor, MovieLensMovies)
+            MovieLensRatingsInsert(cursor, MovieLensRatings)
+            MovieLensTagsInsert(cursor, MovieLensTags)
             MovieLensGenomeTagsInsert(cursor, MovieLensGenomeTags)
+            MovieLensGenomeTagsInsert(cursor, MovieLensGenomeTags)
+
+            #Insert IMDB Dataset
+            IMDBNameBasicsProfessionsInsert(cursor, IMDBNameBasicsProfessions)
+            IMDBBasicsTitleInsert(cursor, IMDBNameBasicsTitles)
+            IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs)
+            IMDBTitleBasicsInsert(cursor, IMDBTitleBasics)
+            IMDBTitleCrewDirectorsInsert(cursor, IMDBTitleCrewDirectors)
+            IMDBTitleCrewWritersInsert(cursor, IMDBTitleCrewWriters)
+            IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode)
+            IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals)
+            IMDBTitleRatingsInsert(cursor, IMDBTitleRatings)
+
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
