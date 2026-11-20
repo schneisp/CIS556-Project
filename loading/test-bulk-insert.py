@@ -112,7 +112,7 @@ DROP TABLE IF EXISTS MovieLensTags, MovieLensRatings, MovieLensMovies, MovieLens
 CREATE TABLE IF NOT EXISTS MovieLensTags (
     userId INT NOT NULL,
     movieId INT NOT NULL,
-    tag VARCHAR(255) NOT NULL,
+    tag TEXT NOT NULL,
     timestamp TIMESTAMP NOT NULL,
     PRIMARY KEY (userId, movieId, tag)
 );
@@ -218,25 +218,104 @@ CREATE TABLE IF NOT EXISTS MovieLensGenomeScores (
     PRIMARY KEY (movieId, tagId)
 );
 """
+MovieLensLinksMappingQuery = """
+INSERT INTO MovieLensLinks
+    SELECT movieId, imdbId, tmdbId
+    FROM staging_MovieLensLinks
+    ON CONFLICT (movieId) DO NOTHING;
+DROP TABLE IF EXISTS staging_MovieLensLinks;
+"""
+
+MovieLensMoviesMappingQuery = """
+INSERT INTO MovieLensMovies
+    SELECT movieId, title, string_to_table(genre, '|') as genreSplit
+    FROM staging_MovieLensMovies
+    ON CONFLICT (movieId, title, genre) DO NOTHING;
+DROP TABLE IF EXISTS staging_MovieLensMovies;
+"""
+
+MovieLensRatingsMappingQuery = """
+INSERT INTO MovieLensRatings
+    SELECT raw_UserId, raw_MovieId, rating, to_timestamp(timestamp)
+    FROM staging_MovieLensRatings
+    ON CONFLICT (userId, movieId) DO NOTHING;
+DROP TABLE IF EXISTS staging_MovieLensRatings;
+"""
+
+MovieLensTagsMappingQuery = """
+INSERT INTO MovieLensTags
+    SELECT userId, movieId, tag, to_timestamp(timestamp)
+    FROM staging_MovieLensTags
+    ON CONFLICT (userId, movieId, tag) DO NOTHING;
+DROP TABLE IF EXISTS staging_MovieLensTags;
+"""
+
+MovieLensGenomeTagsMappingQuery = """
+INSERT INTO MovieLensGenomeTags
+    SELECT tagId, tag 
+    FROM staging_MovieLensGenomeTags
+    ON CONFLICT (tagId) DO NOTHING;
+DROP TABLE IF EXISTS staging_MovieLensGenomeTags;
+"""
+
+MovieLensGenomeScoresMappingQuery = """
+INSERT INTO MovieLensGenomeScores
+    SELECT  movieId, tagId, relevance  
+    FROM staging_MovieLensGenomeScores
+    ON CONFLICT (movieId, tagId) DO NOTHING;
+DROP TABLE IF EXISTS staging_MovieLensGenomeScores;
+"""
+
+IMDBNameBasicsProfessionsMappingQuery = """
+INSERT INTO IMDBNameBasicsProfessions
+    SELECT  nconst, primaryName, 
+            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
+            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
+            string_to_table(professions, ',')   
+    FROM staging_IMDBTitleCrew
+    ON CONFLICT (nconst, primaryName, profession) DO NOTHING;
+INSERT INTO IMDBNameBasicsTitles
+    SELECT  nconst, primaryName, 
+            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
+            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
+            string_to_table(titles, ',')  
+    FROM staging_IMDBTitleCrew
+    ON CONFLICT (nconst, primaryName, knownForTitle) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBNameBasics;
+"""
+
+IMDBTitleCrewDirectorsMappingQuery = """
+INSERT INTO IMDBTitleCrewDirectors
+    SELECT  tconst, string_to_table(directors,',')
+    FROM staging_IMDBNameBasics
+    WHERE directors <> '\\N'
+    ON CONFLICT (tconst, director) DO NOTHING;
+INSERT INTO IMDBTitleCrewWriters
+    SELECT  tconst,string_to_table(writers,',') 
+    FROM staging_IMDBNameBasics
+    WHERE writers <> '\\N'
+    ON CONFLICT (tconst, writer) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBTitleCrew;
+"""
 
 #MovieLens Full Set
-MovieLensLinks = {"table": "MovieLensLinks", "staging_table": "staging_MovieLensLinks", "path": "../data/ml-25m/links.csv", "format": "csv", "delimiter": ","}
-MovieLensMovies = {"table": "MovieLensMovies", "staging_table": "staging_MovieLensMovies", "path": "../data/ml-25m/movies.csv", "format": "csv", "delimiter": ","}
-MovieLensRatings = {"table": "MovieLensRatings", "staging_table": "staging_MovieLensRatings", "path": "../data/ml-25m/ratings.csv", "format": "csv", "delimiter": ","}
-MovieLensTags = {"table": "MovieLensTags", "staging_table": "staging_MovieLensTags", "path": "../data/ml-25m/tags.csv", "format": "csv", "delimiter": ","}
-MovieLensGenomeTags = {"table": "MovieLensGenomeTags", "staging_table": "staging_MovieLensGenomeTags", "path": "../data/ml-25m/genome-tags.csv", "format": "csv", "delimiter": ","}
-MovieLensGenomeScores = {"table": "MovieLensGenomeScores", "staging_table": "staging_MovieLensGenomeScores", "path": "../data/ml-25m/genome-scores.csv", "format": "csv", "delimiter": ","}
+MovieLensLinks = {"table": "MovieLensLinks", "staging_table": "staging_MovieLensLinks", "path": "../data/ml-25m/links.csv", "format": "csv", "delimiter": ",", "mapping": MovieLensLinksMappingQuery}
+MovieLensMovies = {"table": "MovieLensMovies", "staging_table": "staging_MovieLensMovies", "path": "../data/ml-25m/movies.csv", "format": "csv", "delimiter": ",", "mapping": MovieLensMoviesMappingQuery}
+MovieLensRatings = {"table": "MovieLensRatings", "staging_table": "staging_MovieLensRatings", "path": "../data/ml-25m/ratings.csv", "format": "csv", "delimiter": ",", "mapping": MovieLensRatingsMappingQuery}
+MovieLensTags = {"table": "MovieLensTags", "staging_table": "staging_MovieLensTags", "path": "../data/ml-25m/tags.csv", "format": "csv", "delimiter": ",", "mapping": MovieLensTagsMappingQuery}
+MovieLensGenomeTags = {"table": "MovieLensGenomeTags", "staging_table": "staging_MovieLensGenomeTags", "path": "../data/ml-25m/genome-tags.csv", "format": "csv", "delimiter": ",", "mapping": MovieLensGenomeTagsMappingQuery}
+MovieLensGenomeScores = {"table": "MovieLensGenomeScores", "staging_table": "staging_MovieLensGenomeScores", "path": "../data/ml-25m/genome-scores.csv", "format": "csv", "delimiter": ",", "mapping": MovieLensGenomeScoresMappingQuery}
 
 #IMDB Set
-IMDBNameBasicsProfessions = {"table": "IMDBNameBasicsProfessions", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t"}
-IMDBNameBasicsTitles = {"table": "IMDBNameBasicsTitles", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleAKAs = {"table": "IMDBTitleAkas", "staging_table": "staging_IMDBTitleAkas", "path": "../data/imdb/title.akas.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleBasics = {"table": "IMDBTitleBasics", "staging_table": "staging_IMDBTitleBasics", "path": "../data/imdb/title.basics.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t"}
+IMDBNameBasicsProfessions = {"table": "IMDBNameBasicsProfessions", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBNameBasicsProfessionsMappingQuery}
+IMDBNameBasicsTitles = {"table": "IMDBNameBasicsTitles", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleAKAs = {"table": "IMDBTitleAkas", "staging_table": "staging_IMDBTitleAkas", "path": "../data/imdb/title.akas.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleBasics = {"table": "IMDBTitleBasics", "staging_table": "staging_IMDBTitleBasics", "path": "../data/imdb/title.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleCrewDirectorsMappingQuery}
+IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
 
 file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
              MovieLensGenomeTags, MovieLensGenomeScores,
@@ -260,11 +339,11 @@ try:
                             #print(data)
                             copy.write(data)
                 #cursor.copy(bulk_insert)
-                cursor.execute("select COUNT(*) from "+file["staging_table"]+";")
+                if file["mapping"] != "" : cursor.execute(file["mapping"])
+                cursor.execute("select COUNT(*) from "+file["table"]+";")
                 rows = cursor.fetchall()
                 print(file["staging_table"])
                 for row in rows:
                     print(row)
-
 except psycopg.Error as e:
     print("Error while connecting to PostgreSQL", e)
