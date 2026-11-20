@@ -154,19 +154,19 @@ CREATE TABLE IF NOT EXISTS IMDBNameBasicsTitles (
 CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
     titleId VARCHAR(255) NOT NULL,
     ordering INT NOT NULL,
-    title VARCHAR(255) NOT NULL,
+    title TEXT NOT NULL,
     region VARCHAR(255),
     language VARCHAR(255),
-    types VARCHAR(255),
-    attributes VARCHAR(255),
+    types TEXT,
+    attributes TEXT,
     isOriginalTitle BOOLEAN NOT NULL,
     PRIMARY KEY (titleId, ordering)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
     tconst VARCHAR(255) NOT NULL,
     titleType VARCHAR(255) NOT NULL,
-    primaryTitle VARCHAR(255) NOT NULL,
-    originalTitle VARCHAR(255) NOT NULL,
+    primaryTitle TEXT NOT NULL,
+    originalTitle TEXT NOT NULL,
     isAdult BOOLEAN NOT NULL,
     startYear INT,
     endYear INT,
@@ -272,14 +272,14 @@ INSERT INTO IMDBNameBasicsProfessions
             CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
             CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
             string_to_table(professions, ',')   
-    FROM staging_IMDBTitleCrew
+    FROM staging_IMDBNameBasics
     ON CONFLICT (nconst, primaryName, profession) DO NOTHING;
 INSERT INTO IMDBNameBasicsTitles
     SELECT  nconst, primaryName, 
             CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
             CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
             string_to_table(titles, ',')  
-    FROM staging_IMDBTitleCrew
+    FROM staging_IMDBNameBasics
     ON CONFLICT (nconst, primaryName, knownForTitle) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBNameBasics;
 """
@@ -287,15 +287,59 @@ DROP TABLE IF EXISTS staging_IMDBNameBasics;
 IMDBTitleCrewDirectorsMappingQuery = """
 INSERT INTO IMDBTitleCrewDirectors
     SELECT  tconst, string_to_table(directors,',')
-    FROM staging_IMDBNameBasics
+    FROM staging_IMDBTitleCrew
     WHERE directors <> '\\N'
     ON CONFLICT (tconst, director) DO NOTHING;
 INSERT INTO IMDBTitleCrewWriters
     SELECT  tconst,string_to_table(writers,',') 
-    FROM staging_IMDBNameBasics
+    FROM staging_IMDBTitleCrew
     WHERE writers <> '\\N'
     ON CONFLICT (tconst, writer) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitleCrew;
+"""
+
+IMDBTitleAKAsMappingQuery = """
+INSERT INTO IMDBTitleAKAs
+    SELECT  titleId, CAST(ordering AS INT), title,
+    CASE WHEN region = '\\N' THEN NULL ELSE region END,
+    CASE WHEN language = '\\N' THEN NULL ELSE language END,
+    CASE WHEN types = '\\N' THEN NULL ELSE types END,
+    CASE WHEN attributes  = '\\N' THEN NULL ELSE attributes END,
+    CAST(isOriginalTitle AS BOOLEAN) 
+    FROM staging_IMDBTitleAKAs
+    ON CONFLICT (titleId, ordering) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBTitleAKAs;
+"""
+
+IMDBTitleBasicsMappingQuery = """
+INSERT INTO IMDBTitleBasics
+    SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
+    CASE WHEN startYear = '\\N' THEN NULL ELSE CAST(startYear AS INT) END,
+    CASE WHEN endYear = '\\N' THEN NULL ELSE CAST(endYear AS INT) END,
+    CASE WHEN runtimeMinutes = '\\N' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
+    genre
+    FROM staging_IMDBTitleBasics
+    ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBTitleBasics;
+"""
+
+IMDBTitleEpisodeMappingQuery = """
+INSERT INTO IMDBTitleEpisode
+    SELECT  tconst, parentTconst,
+    CASE WHEN seasonNumber = '\\N' THEN NULL ELSE CAST(seasonNumber AS INT) END,
+    CASE WHEN episodeNumber = '\\N' THEN NULL ELSE CAST(episodeNumber AS INT) END
+    FROM staging_IMDBTitleEpisode
+    ON CONFLICT (tconst, parentTconst) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
+"""
+
+IMDBTitlePrincipalsMappingQuery = """
+INSERT INTO IMDBTitlePrincipals
+    SELECT  tconst, CAST(ordering AS INT), nconst, category, job,
+    json_array_elements_text(character)
+    FROM staging_IMDBTitlePrincipals
+    ON CONFLICT (tconst, parentTconst) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBTitlePrincipals;
 """
 
 #MovieLens Full Set
@@ -309,12 +353,12 @@ MovieLensGenomeScores = {"table": "MovieLensGenomeScores", "staging_table": "sta
 #IMDB Set
 IMDBNameBasicsProfessions = {"table": "IMDBNameBasicsProfessions", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBNameBasicsProfessionsMappingQuery}
 IMDBNameBasicsTitles = {"table": "IMDBNameBasicsTitles", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
-IMDBTitleAKAs = {"table": "IMDBTitleAkas", "staging_table": "staging_IMDBTitleAkas", "path": "../data/imdb/title.akas.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
-IMDBTitleBasics = {"table": "IMDBTitleBasics", "staging_table": "staging_IMDBTitleBasics", "path": "../data/imdb/title.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleAKAs = {"table": "IMDBTitleAkas", "staging_table": "staging_IMDBTitleAkas", "path": "../data/imdb/title.akas.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleAKAsMappingQuery}
+IMDBTitleBasics = {"table": "IMDBTitleBasics", "staging_table": "staging_IMDBTitleBasics", "path": "../data/imdb/title.basics.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleBasicsMappingQuery}
 IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleCrewDirectorsMappingQuery}
 IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
-IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
-IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleEpisodeMappingQuery}
+IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitlePrincipalsMappingQuery}
 IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
 
 file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
