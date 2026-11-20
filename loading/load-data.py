@@ -431,9 +431,11 @@ def MovieLensGenomeScoresInsert(cursor, MovieLensGenomeScores):
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
+        conn.autocommit = True
         with conn.cursor() as cursor:
             print("Connected to database")
             cursor.execute(table_creation)
+
             #ml small links
 #            MovieLensLinksInsert(cursor, MovieLensLinksSmall)
 #            MovieLensMoviesInsert(cursor, MovieLensMoviesSmall)
