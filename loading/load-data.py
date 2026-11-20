@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS IMDBTitlePrincipals (
     category VARCHAR(255) NOT NULL,
     job VARCHAR(255),
     character VARCHAR(255) NOT NULL,
-    PRIMARY KEY (tconst, nconst, character)
+    PRIMARY KEY (tconst, ordering, nconst, character)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleRatings (
     tconst VARCHAR(255) NOT NULL,
@@ -271,7 +271,7 @@ def IMDBTitleBasicsInsert(cursor, IMDBTitleBasics):
                     #print(values)
                     cursor.execute(buildInsert(IMDBTitleBasics["table"], values))
             else:
-                if values[8] == "NULL": values[8] = "unknown"
+                if values[8] == "NULL": values[8] = "N/A"
                 values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
                           in values]
                 values[4] = "TRUE" if values[4] == 1 or values[4].__contains__("t") else "FALSE"
@@ -344,6 +344,33 @@ def IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode):
             cursor.execute(buildInsert(IMDBTitleEpisode["table"], values))
     print("IMDBTitleEpisode Inserted")
 
+def IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals):
+    print("IMDBTitlePrincipals inserting")
+    with open(IMDBTitlePrincipals["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            if values[5].__contains__(","):
+                professionList = values[5].split(',')
+                for profession in professionList:
+                    values = [values[0], values[1], values[2], values[3], values[4], profession.strip("[").strip("]").strip("\"")]
+                    if values[5] == "NULL": values[5] = "N/A"
+                    values = [
+                        "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
+                            "NULL") else x.strip() for x in values]
+                    print(values)
+                    cursor.execute(buildInsert(IMDBTitlePrincipals["table"], values))
+            else:
+                values[5] = values[5].strip("[").strip("]").strip("\"")
+                if values[5] == "NULL": values[5] = "N/A"
+                values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                          in values]
+                print(values)
+                cursor.execute(buildInsert(IMDBTitlePrincipals["table"], values))
+    print("IMDBTitlePrincipals Inserted")
+
 def IMDBTitleRatingsInsert(cursor, IMDBTitleRatings):
     print("IMDBTitleRatings inserting")
     with open(IMDBTitleRatings["path"], "r", encoding="utf-8") as file:
@@ -385,7 +412,9 @@ try:
 
 #            IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode)
 
-            IMDBTitleRatingsInsert(cursor, IMDBTitleRatings)
+            IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals)
+
+#            IMDBTitleRatingsInsert(cursor, IMDBTitleRatings)
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
