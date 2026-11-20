@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS IMDBTitleAkas (
     region VARCHAR(255),
     language VARCHAR(255),
     types VARCHAR(255),
+    attributes VARCHAR(255),
     isOriginalTitle BOOLEAN NOT NULL,
     PRIMARY KEY (titleId, ordering)
 );
@@ -133,91 +134,143 @@ def buildInsert(table,values):
     insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ");"
     return insertRecordStatement
 
+def MovieLensLinksInsert(cursor, MovieLensLinks):
+    print("MovieLensLinks inserting")
+    with open(MovieLensLinks["path"], "r", encoding="utf-8") as file:
+        myCSV = csv.reader(file)
+        next(file)
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "" else x for x in line]
+            cursor.execute(buildInsert(MovieLensLinks["table"], values))
+    print("MovieLens Links Inserted")
+
+def MovieLensMoviesInsert(cursor, MovieLensMovies):
+    print("MovieLensMovies inserting")
+    with open(MovieLensMovies["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file)
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "" else x for x in line]
+            if values[2].__contains__("|"):
+                for genre in values[2].strip().split("|"):
+                    singleEntry = [values[0], values[1], genre]
+                    singleEntry = [x.replace("'", "''") for x in singleEntry]
+                    singleEntry = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in singleEntry]
+                    cursor.execute(buildInsert(MovieLensMovies["table"], singleEntry))
+            else:
+                values = [x.replace("'", "''") for x in values]
+                values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
+                cursor.execute(buildInsert(MovieLensMovies["table"], values))
+    print("MovieLens Movies Inserted")
+
+def MovieLensRatingsInsert(cursor, MovieLensRatings):
+    print("MovieLensRatings inserting")
+    with open(MovieLensRatings["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file)
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "" else x for x in line]
+            values[3] = "'" + datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime(
+                "%Y-%m-%d %H:%M:%S") + "'"
+            cursor.execute(buildInsert(MovieLensRatings["table"], values))
+    print("MovieLens Ratings Inserted")
+
+def MovieLensTagsInsert(cursor, MovieLensTags):
+    print("MovieLensTags inserting")
+    with open(MovieLensTags["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file)
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "" else x for x in line]
+            values[3] = datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime(
+                "%Y-%m-%d %H:%M:%S")
+            values = [x.replace("'", "''") for x in values]
+            values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
+            cursor.execute(buildInsert(MovieLensTags["table"], values))
+    print("MovieLens Tags Inserted")
+
+def IMDBNameBasicsProfessionsInsert(cursor, IMDBNameBasicsProfessions):
+    print("IMDBNameBasicsProfessions inserting")
+    with open(IMDBNameBasicsProfessions["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [values[0], values[1], values[2], values[3], values[4]]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            if values[4].__contains__(","):
+                professionList = values[4].split(',')
+                for profession in professionList:
+                    values = [values[0], values[1], values[2], values[3], profession]
+                    values = [
+                        "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
+                            "NULL") else x.strip() for x in values]
+                    cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+            else:
+                if values[4] == "NULL": values[4] = "unknown"
+                values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                          in values]
+                cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+    print("IMDBNameBasicsProfessions Inserted")
+
+def IMDBBasicsTitleInsert(cursor, IMDBNameBasicsTitles):
+    print("IMDBNameBasicsTitles inserting")
+    with open(IMDBNameBasicsTitles["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [values[0], values[1], values[2], values[3], values[5]]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            if values[4].__contains__(","):
+                professionList = values[4].split(',')
+                for profession in professionList:
+                    values = [values[0], values[1], values[2], values[3], profession]
+                    values = [
+                        "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
+                            "NULL") else x.strip() for x in values]
+                    cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+            else:
+                if values[4] == "NULL": values[4] = "unknown"
+                values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                          in values]
+                cursor.execute(buildInsert(IMDBNameBasicsTitles["table"], values))
+    print("IMDBNameBasicsTitles Inserted")
+
+def IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs):
+    print("IMDBTitleAKAs inserting")
+    with open(IMDBTitleAKAs["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                      in values]
+            values[7] = "TRUE" if values[7] else "FALSE"
+            cursor.execute(buildInsert(IMDBTitleAKAs["table"], values))
+    print("IMDBTitleAKAs Inserted")
+
+
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
         with conn.cursor() as cursor:
             print("Connected to database")
             cursor.execute(table_creation)
             #ml small links
-            with open(MovieLensLinksSmall["path"], "r", encoding="utf-8") as file:
-                myCSV = csv.reader(file)
-                next(file)
-                for line in myCSV:
-                        values = ["NULL" if x.strip() == "" else x for x in line]
-                        cursor.execute(buildInsert(MovieLensLinksSmall["table"],values))
+#            MovieLensLinksInsert(cursor, MovieLensLinksSmall)
 
-            with open(MovieLensMoviesSmall["path"], "r", encoding="utf-8") as file:
-                next(file)
-                myCSV = csv.reader(file)
-                for line in myCSV:
-                        values = ["NULL" if x.strip() == "" else x for x in line]
-                        if values[2].__contains__("|"):
-                            for genre in values[2].strip().split("|"):
-                                singleEntry = [values[0],values[1],genre]
-                                singleEntry = [x.replace("'","''") for x in singleEntry]
-                                singleEntry = ["'"+x.strip()+"'" if not x.isnumeric() else x.strip() for x in singleEntry]
-                                cursor.execute(buildInsert(MovieLensMoviesSmall["table"], singleEntry))
-                        else:
-                            values = [x.replace("'", "''") for x in values]
-                            values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
-                            cursor.execute(buildInsert(MovieLensMoviesSmall["table"], values))
+#            MovieLensMoviesInsert(cursor, MovieLensMoviesSmall)
 
-            with open(MovieLensRatingsSmall["path"], "r", encoding="utf-8") as file:
-                next(file)
-                myCSV = csv.reader(file)
-                for line in myCSV:
-                    values = ["NULL" if x.strip() == "" else x for x in line]
-                    values[3] = "'"+datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S")+"'"
-                    cursor.execute(buildInsert(MovieLensRatingsSmall["table"], values))
+#            MovieLensRatingsInsert(cursor, MovieLensRatingsSmall)
 
-            with open(MovieLensTagsSmall["path"], "r", encoding="utf-8") as file:
-                next(file)
-                myCSV = csv.reader(file)
-                for line in myCSV:
-                    values = ["NULL" if x.strip() == "" else x for x in line]
-                    values[3] =datetime.fromtimestamp(int(values[3]), tz=timezone.utc).strftime(
-                        "%Y-%m-%d %H:%M:%S")
-                    values = [x.replace("'", "''") for x in values]
-                    values = ["'" + x.strip() + "'" if not x.isnumeric() else x.strip() for x in values]
-                    cursor.execute(buildInsert(MovieLensTagsSmall["table"], values))
+#            MovieLensTagsInsert(cursor, MovieLensTagsSmall)
 
-            with open(IMDBNameBasicsProfessions["path"], "r", encoding="utf-8") as file:
-                next(file)
-                myCSV = csv.reader(file, delimiter="\t")
-                for line in myCSV:
-                    values = ["NULL" if x.strip() == "\\N" else x for x in line]
-                    values = [values[0], values[1], values[2], values[3], values[4]]
-                    values = [x.strip().replace("'", "''").strip("'") for x in values]
-                    #print(values)
-                    if values[4].__contains__(","):
-                        professionList = values[4].split(',')
-                        for profession in professionList:
-                            values = [values[0], values[1], values[2], values[3], profession]
-                            values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__("NULL") else x.strip() for x in values]
-                            cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
-                    else:
-                        if values[4] == "NULL": values[4] = "unknown"
-                        values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x in values]
-                        cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+#            IMDBNameBasicsProfessionsInsert(cursor, IMDBNameBasicsProfessions)
 
-            with open(IMDBNameBasicsTitles["path"], "r", encoding="utf-8") as file:
-                next(file)
-                myCSV = csv.reader(file, delimiter="\t")
-                for line in myCSV:
-                    values = ["NULL" if x.strip() == "\\N" else x for x in line]
-                    values = [values[0], values[1], values[2], values[3], values[5]]
-                    values = [x.strip().replace("'", "''").strip("'") for x in values]
-                    print(values)
-                    if values[4].__contains__(","):
-                        professionList = values[4].split(',')
-                        for profession in professionList:
-                            values = [values[0], values[1], values[2], values[3], profession]
-                            values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__("NULL") else x.strip() for x in values]
-                            cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
-                    else:
-                        if values[4] == "NULL": values[4] = "unknown"
-                        values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x in values]
-                        cursor.execute(buildInsert(IMDBNameBasicsTitles["table"], values))
+#            IMDBBasicsTitleInsert(cursor, IMDBNameBasicsTitles)
+
+            IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs)
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
