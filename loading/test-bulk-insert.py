@@ -62,7 +62,7 @@ CREATE UNLOGGED TABLE IF NOT EXISTS staging_IMDBNameBasics (
 CREATE UNLOGGED TABLE IF NOT EXISTS staging_IMDBTitleAkas (
     titleId VARCHAR(255),
     ordering VARCHAR(255),
-    title VARCHAR(255),
+    title TEXT,
     region VARCHAR(255),
     language VARCHAR(255),
     types VARCHAR(255),
@@ -72,8 +72,8 @@ CREATE UNLOGGED TABLE IF NOT EXISTS staging_IMDBTitleAkas (
 CREATE UNLOGGED TABLE IF NOT EXISTS staging_IMDBTitleBasics (
     tconst VARCHAR(255),
     titleType VARCHAR(255),
-    primaryTitle VARCHAR(255),
-    originalTitle VARCHAR(255),
+    primaryTitle TEXT,
+    originalTitle TEXT,
     isAdult BOOLEAN,
     startYear VARCHAR(255),
     endYear VARCHAR(255),
@@ -232,8 +232,8 @@ IMDBNameBasicsProfessions = {"table": "IMDBNameBasicsProfessions", "staging_tabl
 IMDBNameBasicsTitles = {"table": "IMDBNameBasicsTitles", "staging_table": "staging_IMDBNameBasics", "path": "../data/imdb/name.basics.tsv", "format": "csv", "delimiter": "\t"}
 IMDBTitleAKAs = {"table": "IMDBTitleAkas", "staging_table": "staging_IMDBTitleAkas", "path": "../data/imdb/title.akas.tsv", "format": "csv", "delimiter": "\t"}
 IMDBTitleBasics = {"table": "IMDBTitleBasics", "staging_table": "staging_IMDBTitleBasics", "path": "../data/imdb/title.basics.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "staging_table": "staging_IMDBTitleCrewDirectors", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t"}
-IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "staging_table": "staging_IMDBTitleCrewWriters", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t"}
+IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t"}
+IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t"}
 IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv", "format": "csv", "delimiter": "\t"}
 IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t"}
 IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t"}
@@ -241,7 +241,7 @@ IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBT
 file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
              MovieLensGenomeTags, MovieLensGenomeScores,
              IMDBNameBasicsProfessions, IMDBTitleAKAs,
-             IMDBTitleBasics, IMDBTitleCrewDirectors, IMDBTitleCrewWriters,
+             IMDBTitleBasics, IMDBTitleCrewDirectors,
              IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
 
 try:
@@ -252,7 +252,8 @@ try:
             cursor.execute(temp_tables)
             cursor.execute(table_creation)
             for file in file_list:
-                bulk_insert = "COPY "+file["staging_table"]+" FROM STDIN WITH (FORMAT "+file["format"]+", DELIMITER E'"+file["delimiter"]+"', QUOTE E'\b', HEADER true);"
+                escapeChar = ", QUOTE E'\b'" if file["delimiter"] == "\t" else ""
+                bulk_insert = "COPY "+file["staging_table"]+" FROM STDIN WITH (FORMAT "+file["format"]+", DELIMITER E'"+file["delimiter"]+"'"+escapeChar+", HEADER true);"
                 with open(file["path"], "rb") as f:
                     with cursor.copy(bulk_insert) as copy:
                         while data := f.read(8192):
