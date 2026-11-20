@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
     isAdult BOOLEAN NOT NULL,
     startYear INT,
     endYear INT,
-    runtimeMinutes INT NOT NULL,
+    runtimeMinutes INT,
     genre VARCHAR(255) NOT NULL,
     PRIMARY KEY (tconst, titleType, primaryTitle, genre)
 );
@@ -229,7 +229,7 @@ def IMDBBasicsTitleInsert(cursor, IMDBNameBasicsTitles):
                     values = [
                         "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
                             "NULL") else x.strip() for x in values]
-                    cursor.execute(buildInsert(IMDBNameBasicsProfessions["table"], values))
+                    cursor.execute(buildInsert(IMDBNameBasicsTitles["table"], values))
             else:
                 if values[4] == "NULL": values[4] = "unknown"
                 values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
@@ -248,9 +248,36 @@ def IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs):
             values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
                       in values]
             values[7] = "TRUE" if values[7] else "FALSE"
+            values[1] = "'" + values[1].strip("'") + "'"
             cursor.execute(buildInsert(IMDBTitleAKAs["table"], values))
     print("IMDBTitleAKAs Inserted")
 
+def IMDBTitleBasicsInsert(cursor, IMDBTitleBasics):
+    print("IMDBTitleBasics inserting")
+    with open(IMDBTitleBasics["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            if values[8].__contains__(","):
+                professionList = values[8].split(',')
+                for profession in professionList:
+                    values = [values[0], values[1], values[2], values[3],  values[4], values[5], values[6], values[7], profession]
+                    values = [
+                        "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
+                            "NULL") else x.strip() for x in values]
+                    values[4] = "TRUE" if values[4] == 1 or values[4].__contains__("t") else "FALSE"
+                    print(values)
+                    cursor.execute(buildInsert(IMDBTitleBasics["table"], values))
+            else:
+                if values[8] == "NULL": values[8] = "unknown"
+                values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                          in values]
+                values[4] = "TRUE" if values[4] == 1 or values[4].__contains__("t") else "FALSE"
+                print(values)
+                cursor.execute(buildInsert(IMDBTitleBasics["table"], values))
+    print("IMDBTitleBasics Inserted")
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
@@ -270,7 +297,9 @@ try:
 
 #            IMDBBasicsTitleInsert(cursor, IMDBNameBasicsTitles)
 
-            IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs)
+#            IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs)
+
+#            IMDBTitleBasicsInsert(cursor, IMDBTitleBasics)
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
