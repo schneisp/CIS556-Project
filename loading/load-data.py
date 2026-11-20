@@ -344,6 +344,19 @@ def IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode):
             cursor.execute(buildInsert(IMDBTitleEpisode["table"], values))
     print("IMDBTitleEpisode Inserted")
 
+def IMDBTitleRatingsInsert(cursor, IMDBTitleRatings):
+    print("IMDBTitleRatings inserting")
+    with open(IMDBTitleRatings["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                      in values]
+            print(values)
+            cursor.execute(buildInsert(IMDBTitleRatings["table"], values))
+    print("IMDBTitleRatings Inserted")
+
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
         with conn.cursor() as cursor:
@@ -370,7 +383,9 @@ try:
 
 #            IMDBTitleCrewWritersInsert(cursor, IMDBTitleCrewWriters)
 
-            IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode)
+#            IMDBTitleEpisodeInsert(cursor, IMDBTitleEpisode)
+
+            IMDBTitleRatingsInsert(cursor, IMDBTitleRatings)
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
