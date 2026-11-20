@@ -336,10 +336,19 @@ DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
 IMDBTitlePrincipalsMappingQuery = """
 INSERT INTO IMDBTitlePrincipals
     SELECT  tconst, CAST(ordering AS INT), nconst, category, job,
-    json_array_elements_text(character)
+    CASE WHEN elem.val = '\\N' THEN NULL ELSE elem.val END
     FROM staging_IMDBTitlePrincipals
-    ON CONFLICT (tconst, parentTconst) DO NOTHING;
+    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character = '\\N' THEN NULL ELSE character END)::jsonb) AS elem(val)
+    ON CONFLICT (tconst, ordering, nconst, character) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitlePrincipals;
+"""
+
+IMDBTitleRatingsMappingQuery = """
+INSERT INTO IMDBTitleRatings
+    SELECT  tconst, averageRating, numVotes
+    FROM staging_IMDBTitleRatings
+    ON CONFLICT (tconst) DO NOTHING;
+DROP TABLE IF EXISTS staging_IMDBTitleRatings;
 """
 
 #MovieLens Full Set
@@ -359,13 +368,15 @@ IMDBTitleCrewDirectors = {"table": "IMDBTitleCrewDirectors", "staging_table": "s
 IMDBTitleCrewWriters = {"table": "IMDBTitleCrewWriters", "staging_table": "staging_IMDBTitleCrew", "path": "../data/imdb/title.crew.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
 IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBTitleEpisode", "path": "../data/imdb/title.episode.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleEpisodeMappingQuery}
 IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitlePrincipalsMappingQuery}
-IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t", "mapping": ""}
+IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleRatingsMappingQuery}
 
 file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
              MovieLensGenomeTags, MovieLensGenomeScores,
              IMDBNameBasicsProfessions, IMDBTitleAKAs,
              IMDBTitleBasics, IMDBTitleCrewDirectors,
              IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
+
+file_list = [IMDBTitlePrincipals]
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
