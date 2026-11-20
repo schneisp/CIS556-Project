@@ -103,7 +103,7 @@ CREATE TABLE IF NOT EXISTS IMDBTitlePrincipals (
     nconst VARCHAR(255) NOT NULL,
     category VARCHAR(255) NOT NULL,
     job VARCHAR(255),
-    character VARCHAR(255) NOT NULL,
+    character TEXT NOT NULL,
     PRIMARY KEY (tconst, ordering, nconst, character)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleRatings (
@@ -131,7 +131,7 @@ IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "path": "../data/imdb/tit
 IMDBTitleRatings = {"table": "IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv"}
 
 def buildInsert(table,values):
-    insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ");"
+    insertRecordStatement = "INSERT INTO " + table + " VALUES ("+ ",".join(values) + ") ON CONFLICT DO NOTHING;"
     return insertRecordStatement
 
 def MovieLensLinksInsert(cursor, MovieLensLinks):
@@ -360,6 +360,7 @@ def IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals):
                     values = [
                         "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
                             "NULL") else x.strip() for x in values]
+                    values[5] = "'" + values[5].strip("'") + "'"
                     print(values)
                     cursor.execute(buildInsert(IMDBTitlePrincipals["table"], values))
             else:
@@ -367,6 +368,7 @@ def IMDBTitlePrincipalsInsert(cursor, IMDBTitlePrincipals):
                 if values[5] == "NULL": values[5] = "N/A"
                 values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
                           in values]
+                values[5] = "'"+values[5].strip("'")+"'"
                 print(values)
                 cursor.execute(buildInsert(IMDBTitlePrincipals["table"], values))
     print("IMDBTitlePrincipals Inserted")
