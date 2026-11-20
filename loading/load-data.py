@@ -268,16 +268,68 @@ def IMDBTitleBasicsInsert(cursor, IMDBTitleBasics):
                         "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
                             "NULL") else x.strip() for x in values]
                     values[4] = "TRUE" if values[4] == 1 or values[4].__contains__("t") else "FALSE"
-                    print(values)
+                    #print(values)
                     cursor.execute(buildInsert(IMDBTitleBasics["table"], values))
             else:
                 if values[8] == "NULL": values[8] = "unknown"
                 values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
                           in values]
                 values[4] = "TRUE" if values[4] == 1 or values[4].__contains__("t") else "FALSE"
-                print(values)
+                #print(values)
                 cursor.execute(buildInsert(IMDBTitleBasics["table"], values))
     print("IMDBTitleBasics Inserted")
+
+def IMDBTitleCrewDirectorsInsert(cursor, IMDBTitleCrewDirectors):
+    print("IMDBTitleCrewDirectors inserting")
+    with open(IMDBTitleCrewDirectors["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            line = [line[0], line[1]]
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            if values[1].__contains__(","):
+                professionList = values[1].split(',')
+                for profession in professionList:
+                    values = [values[0], profession]
+                    values = [
+                        "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
+                            "NULL") else x.strip() for x in values]
+                    #print(values)
+                    cursor.execute(buildInsert(IMDBTitleCrewDirectors["table"], values))
+            else:
+                if values[1] == "NULL": continue
+                values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                          in values]
+                #print(values)
+                cursor.execute(buildInsert(IMDBTitleCrewDirectors["table"], values))
+    print("IMDBTitleCrewDirectors Inserted")
+
+def IMDBTitleCrewWritersInsert(cursor, IMDBTitleCrewWriters):
+    print("IMDBTitleCrewWriters inserting")
+    with open(IMDBTitleCrewWriters["path"], "r", encoding="utf-8") as file:
+        next(file)
+        myCSV = csv.reader(file, delimiter="\t")
+        for line in myCSV:
+            line = [line[0], line[1]]
+            values = ["NULL" if x.strip() == "\\N" else x for x in line]
+            values = [x.strip().replace("'", "''").strip("'") for x in values]
+            if values[1].__contains__(","):
+                professionList = values[1].split(',')
+                for profession in professionList:
+                    values = [values[0], profession]
+                    values = [
+                        "'" + x.strip() + "'" if not x.isnumeric() and not x.startswith("'") and not x.__contains__(
+                            "NULL") else x.strip() for x in values]
+                    #print(values)
+                    cursor.execute(buildInsert(IMDBTitleCrewWriters["table"], values))
+            else:
+                if values[1] == "NULL": continue
+                values = ["'" + x.strip() + "'" if not x.isnumeric() and not x.__contains__("NULL") else x.strip() for x
+                          in values]
+                #print(values)
+                cursor.execute(buildInsert(IMDBTitleCrewWriters["table"], values))
+    print("IMDBTitleCrewWriters Inserted")
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
@@ -300,6 +352,10 @@ try:
 #            IMDBTitleAKAsInsert(cursor, IMDBTitleAKAs)
 
 #            IMDBTitleBasicsInsert(cursor, IMDBTitleBasics)
+
+#            IMDBTitleCrewDirectorsInsert(cursor, IMDBTitleCrewDirectors)
+
+#            IMDBTitleCrewWritersInsert(cursor, IMDBTitleCrewWriters)
 
             cursor.execute("select * from IMDBNameBasicsProfessions")
             rows = cursor.fetchall()
