@@ -269,15 +269,15 @@ DROP TABLE IF EXISTS staging_MovieLensGenomeScores;
 IMDBNameBasicsProfessionsMappingQuery = """
 INSERT INTO IMDBNameBasicsProfessions
     SELECT  nconst, primaryName, 
-            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
-            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
+            CASE WHEN birthYear LIKE '%\\N%' THEN NULL ELSE CAST(birthYear AS INT) END, 
+            CASE WHEN deathYear LIKE '%\\N%' THEN NULL ELSE CAST(deathYear AS INT) END, 
             string_to_table(professions, ',')   
     FROM staging_IMDBNameBasics
     ON CONFLICT (nconst, primaryName, profession) DO NOTHING;
 INSERT INTO IMDBNameBasicsTitles
     SELECT  nconst, primaryName, 
-            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
-            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
+            CASE WHEN birthYear LIKE '%\\N%' THEN NULL ELSE CAST(birthYear AS INT) END, 
+            CASE WHEN deathYear LIKE '%\\N%' THEN NULL ELSE CAST(deathYear AS INT) END, 
             string_to_table(titles, ',')  
     FROM staging_IMDBNameBasics
     ON CONFLICT (nconst, primaryName, knownForTitle) DO NOTHING;
@@ -301,10 +301,10 @@ DROP TABLE IF EXISTS staging_IMDBTitleCrew;
 IMDBTitleAKAsMappingQuery = """
 INSERT INTO IMDBTitleAKAs
     SELECT  titleId, CAST(ordering AS INT), title,
-    CASE WHEN region = '\\N' THEN NULL ELSE region END,
-    CASE WHEN language = '\\N' THEN NULL ELSE language END,
-    CASE WHEN types = '\\N' THEN NULL ELSE types END,
-    CASE WHEN attributes  = '\\N' THEN NULL ELSE attributes END,
+    CASE WHEN region LIKE '%\\N%' THEN NULL ELSE region END,
+    CASE WHEN language LIKE '%\\N%' THEN NULL ELSE language END,
+    CASE WHEN types LIKE '%\\N%' THEN NULL ELSE types END,
+    CASE WHEN attributes  LIKE '%\\N%' THEN NULL ELSE attributes END,
     CAST(isOriginalTitle AS BOOLEAN) 
     FROM staging_IMDBTitleAKAs
     ON CONFLICT (titleId, ordering) DO NOTHING;
@@ -314,9 +314,9 @@ DROP TABLE IF EXISTS staging_IMDBTitleAKAs;
 IMDBTitleBasicsMappingQuery = """
 INSERT INTO IMDBTitleBasics
     SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
-    CASE WHEN startYear = '\\N' THEN NULL ELSE CAST(startYear AS INT) END,
-    CASE WHEN endYear = '\\N' THEN NULL ELSE CAST(endYear AS INT) END,
-    CASE WHEN runtimeMinutes = '\\N' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
+    CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
+    CASE WHEN endYear LIKE '%\\N%' THEN NULL ELSE CAST(endYear AS INT) END,
+    CASE WHEN runtimeMinutes LIKE '%\\N%' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
     genre
     FROM staging_IMDBTitleBasics
     ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
@@ -326,8 +326,8 @@ DROP TABLE IF EXISTS staging_IMDBTitleBasics;
 IMDBTitleEpisodeMappingQuery = """
 INSERT INTO IMDBTitleEpisode
     SELECT  tconst, parentTconst,
-    CASE WHEN seasonNumber = '\\N' THEN NULL ELSE CAST(seasonNumber AS INT) END,
-    CASE WHEN episodeNumber = '\\N' THEN NULL ELSE CAST(episodeNumber AS INT) END
+    CASE WHEN seasonNumber LIKE '%\\N%' THEN NULL ELSE CAST(seasonNumber AS INT) END,
+    CASE WHEN episodeNumber LIKE '%\\N%' THEN NULL ELSE CAST(episodeNumber AS INT) END
     FROM staging_IMDBTitleEpisode
     ON CONFLICT (tconst, parentTconst) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
@@ -336,9 +336,9 @@ DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
 IMDBTitlePrincipalsMappingQuery = """
 INSERT INTO IMDBTitlePrincipals
     SELECT  tconst, CAST(ordering AS INT), nconst, category, job,
-    CASE WHEN elem.val = '\\N' THEN NULL ELSE elem.val END
+    CASE WHEN elem.val LIKE '%\\N%' THEN NULL ELSE elem.val END
     FROM staging_IMDBTitlePrincipals
-    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character = '\\N' THEN NULL ELSE character END)::jsonb) AS elem(val)
+    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character LIKE '%\\N%' THEN NULL ELSE character END)::jsonb) AS elem(val)
     ON CONFLICT (tconst, ordering, nconst, character) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitlePrincipals;
 """
@@ -395,7 +395,7 @@ try:
                             copy.write(data)
                 #cursor.copy(bulk_insert)
                 if file["mapping"] != "" : cursor.execute(file["mapping"])
-                cursor.execute("select COUNT(*) from "+file["table"]+";")
+                cursor.execute("select TOP 1000 * from "+file["table"]+";")
                 rows = cursor.fetchall()
                 print(file["staging_table"])
                 for row in rows:
