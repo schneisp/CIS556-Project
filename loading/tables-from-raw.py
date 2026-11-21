@@ -153,11 +153,11 @@ insert_into_tables = """
     INSERT INTO person
         SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
         FROM imdbnamebasicsprofessions as imdb
-        ON CONFLICT DO NOTHING;
+        ON CONFLICT ON CONSTRAINT DO NOTHING;
     INSERT INTO person
         SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
         FROM imdbnamebasicstitles as imdb
-        ON CONFLICT DO NOTHING;
+        ON CONFLICT ON CONSTRAINT DO NOTHING;
 """
 
 
