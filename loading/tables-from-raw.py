@@ -187,7 +187,7 @@ insert_into_tables = """
         WHERE movieid IN (SELECT movie_id FROM movie) 
         ON CONFLICT DO NOTHING;
         
-    INSERT INTO move_genre
+    INSERT INTO movie_genre
         SELECT m.movie_id, g.genre_id
         FROM movie AS m
         INNER JOIN imdbtitlebasics AS imdbTB ON imdbTB.tconst = m.imdb_id
