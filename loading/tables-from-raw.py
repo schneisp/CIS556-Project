@@ -177,7 +177,8 @@ insert_into_tables = """
         
     INSERT INTO rating
         SELECT *
-        FROM movielensratings       
+        FROM movielensratings AS m 
+        WHERE m.movieid IN (SELECT movie_id FROM movie) AND m.userid IN (SELECT user_id FROM users)     
         ON CONFLICT DO NOTHING;
         
     INSERT INTO tag
