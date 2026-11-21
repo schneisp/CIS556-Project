@@ -198,11 +198,22 @@ insert_into_tables = """
         SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
         FROM movie AS m
         INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
+        WHERE tmdbTP.nconst IN (SELECT person_id FROM person)
         GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
         ON CONFLICT DO NOTHING;
         
 """
 
+
+quickTest = """
+    INSERT INTO credit
+        SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
+        FROM movie AS m
+        INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
+        WHERE tmdbTP.nconst IN (SELECT person_id FROM person)
+        GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
+        ON CONFLICT DO NOTHING;
+"""
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
@@ -210,8 +221,9 @@ try:
         with conn.cursor() as cursor:
             print("Connected to database")
             cursor.execute(table_create)
-            cursor.execute(insert_into_tables)
-            cursor.execute("select COUNT(*) from person;")
+            #cursor.execute(insert_into_tables)
+            cursor.execute(quickTest)
+            cursor.execute("select COUNT(*) from credit;")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
