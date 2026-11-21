@@ -148,7 +148,16 @@ insert_into_tables = """
         SELECT ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
         FROM MovieLensLinks as ml
         INNER JOIN IMDBTitleBasics AS imdb ON imdb.tconst = 'tt' || lpad(ml.imdbId::text, 7, '0')
-        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst
+        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst;
+        
+    INSERT INTO person
+        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+        FROM imdbnamebasicsprofessions as imdb
+        ON CONFLICT (person_id) DO NOTHING;
+    INSERT INTO person
+        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+        FROM imdbnamebasicstitles as imdb
+        ON CONFLICT (person_id) DO NOTHING;
 """
 
 
@@ -159,7 +168,7 @@ try:
             print("Connected to database")
             cursor.execute(table_create)
             cursor.execute(insert_into_tables)
-            cursor.execute("select COUNT(*) from movie;")
+            cursor.execute("select COUNT(*) from person;")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
