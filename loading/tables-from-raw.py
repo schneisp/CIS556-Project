@@ -159,7 +159,7 @@ try:
             print("Connected to database")
             cursor.execute(table_create)
             cursor.execute(insert_into_tables)
-            cursor.execute("select COUNT(*) from movies;")
+            cursor.execute("select COUNT(*) from movie;")
             rows = cursor.fetchall()
             for row in rows:
                 print(row)
