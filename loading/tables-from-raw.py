@@ -206,6 +206,24 @@ insert_into_tables = """
 
 
 quickTest = """
+
+    INSERT INTO movie
+        SELECT ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
+        FROM MovieLensLinks as ml
+        INNER JOIN IMDBTitleBasics AS imdb ON imdb.tconst = 'tt' || lpad(ml.imdbId::text, 7, '0')
+        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst;
+        
+    INSERT INTO person
+        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+        FROM imdbnamebasicsprofessions as imdb
+        WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
+        ON CONFLICT DO NOTHING;
+    INSERT INTO person
+        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+        FROM imdbnamebasicstitles as imdb
+        WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
+        ON CONFLICT DO NOTHING;
+        
     INSERT INTO credit
         SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
         FROM movie AS m
