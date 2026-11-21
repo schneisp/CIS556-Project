@@ -198,7 +198,7 @@ insert_into_tables = """
         SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
         FROM movie AS m
         INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
-        WHERE tmdbTP.nconst IN (SELECT person_id FROM person)
+        WHERE imdbTP.nconst IN (SELECT person_id FROM person)
         GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
         ON CONFLICT DO NOTHING;
         
@@ -210,7 +210,7 @@ quickTest = """
         SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
         FROM movie AS m
         INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
-        WHERE tmdbTP.nconst IN (SELECT person_id FROM person)
+        WHERE imdbTP.nconst IN (SELECT person_id FROM person)
         GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
         ON CONFLICT DO NOTHING;
 """
