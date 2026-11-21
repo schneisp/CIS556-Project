@@ -192,6 +192,13 @@ insert_into_tables = """
         INNER JOIN genre AS g ON g.genre_name = imdbTB.genre
         ON CONFLICT DO NOTHING;
         
+    INSERT INTO credit
+        SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
+        FROM movie AS m
+        INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
+        GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
+        ON CONFLICT DO NOTHING;
+        
 """
 
 
