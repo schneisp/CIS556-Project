@@ -184,6 +184,7 @@ insert_into_tables = """
     INSERT INTO tag
         SELECT *
         FROM movielenstags
+        WHERE movieid IN (SELECT movie_id FROM movie) 
         ON CONFLICT DO NOTHING;
         
     INSERT INTO move_genre
