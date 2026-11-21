@@ -239,8 +239,8 @@ try:
         with conn.cursor() as cursor:
             print("Connected to database")
             cursor.execute(table_create)
-            #cursor.execute(insert_into_tables)
-            cursor.execute(quickTest)
+            cursor.execute(insert_into_tables)
+            #cursor.execute(quickTest)
             cursor.execute("select COUNT(*) from credit;")
             rows = cursor.fetchall()
             for row in rows:
