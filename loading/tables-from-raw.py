@@ -150,3 +150,18 @@ insert_into_tables = """
         INNER JOIN IMDBTitleBasics AS imdb ON imdb.tconst = 'tt' || lpad(ml.imdbId::text, 7, '0')
         INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst
 """
+
+
+try:
+    with psycopg.connect(**DB_PARAMETERS) as conn:
+        conn.autocommit = True
+        with conn.cursor() as cursor:
+            print("Connected to database")
+            cursor.execute(table_create)
+            cursor.execute(insert_into_tables)
+            cursor.execute("select COUNT(*) from movies;")
+            rows = cursor.fetchall()
+            for row in rows:
+                print(row)
+except psycopg.Error as e:
+    print("Error while connecting to PostgreSQL", e)
