@@ -56,8 +56,8 @@ CREATE TABLE person (
     name        TEXT     NOT NULL,
     birth_year  INTEGER,
     death_year  INTEGER,
-    CONSTRAINT person_id_format  CHECK (person_id ~ '^nm[0-9]+$'),
-    CONSTRAINT person_years_ok   CHECK (death_year IS NULL OR birth_year IS NULL OR death_year >= birth_year)
+    CONSTRAINT person_id_format  CHECK (person_id ~ '^nm[0-9]+$')
+--    CONSTRAINT person_years_ok   CHECK (death_year IS NULL OR birth_year IS NULL OR death_year >= birth_year)
 );
 
 -- Named users because USER is a reserved word in PostgreSQL
@@ -153,11 +153,11 @@ insert_into_tables = """
     INSERT INTO person
         SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
         FROM imdbnamebasicsprofessions as imdb
-        ON CONFLICT ON CONSTRAINT DO NOTHING;
+        ON CONFLICT DO NOTHING;
     INSERT INTO person
         SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
         FROM imdbnamebasicstitles as imdb
-        ON CONFLICT ON CONSTRAINT DO NOTHING;
+        ON CONFLICT DO NOTHING;
 """
 
 
