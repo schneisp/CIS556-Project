@@ -395,7 +395,7 @@ try:
                             copy.write(data)
                 #cursor.copy(bulk_insert)
                 if file["mapping"] != "" : cursor.execute(file["mapping"])
-                cursor.execute("select TOP 1000 * from "+file["table"]+";")
+                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
                 rows = cursor.fetchall()
                 print(file["staging_table"])
                 for row in rows:
