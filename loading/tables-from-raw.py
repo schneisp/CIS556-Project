@@ -160,6 +160,38 @@ insert_into_tables = """
         FROM imdbnamebasicstitles as imdb
         WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
         ON CONFLICT DO NOTHING;
+        
+    INSERT INTO users
+        SELECT ml.userid
+        FROM movielensratings AS ml
+        ON CONFLICT DO NOTHING;
+    INSERT INTO users
+        SELECT ml.userid
+        FROM movielenstags AS ml
+        ON CONFLICT DO NOTHING;
+        
+    INSERT INTO genre (genre_name)
+        SELECT imdb.genre
+        FROM imdbtitlebasics AS imdb
+        ON CONFLICT DO NOTHING;
+        
+    INSERT INTO rating
+        SELECT *
+        FROM movielensratings       
+        ON CONFLICT DO NOTHING;
+        
+    INSERT INTO tag
+        SELECT *
+        FROM movielenstags
+        ON CONFLICT DO NOTHING;
+        
+    INSERT INTO move_genre
+        SELECT m.movie_id, g.genre_id
+        FROM movie AS m
+        INNER JOIN imdbtitlebasics AS imdbTB ON imdbTB.tconst = m.imdb_id
+        INNER JOIN genre AS g ON g.genre_name = imdbTB.genre
+        ON CONFLICT DO NOTHING;
+        
 """
 
 
