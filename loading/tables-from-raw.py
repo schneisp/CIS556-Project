@@ -57,7 +57,7 @@ CREATE TABLE person (
     birth_year  INTEGER,
     death_year  INTEGER,
     CONSTRAINT person_id_format  CHECK (person_id ~ '^nm[0-9]+$')
---    CONSTRAINT person_years_ok   CHECK (death_year IS NULL OR birth_year IS NULL OR death_year >= birth_year)
+--    CONSTRAINT person_years_ok   CHECK (death_year IS NULL OR birth_year IS NULL OR death_year >= birth_year) --Does not account for BCE
 );
 
 -- Named users because USER is a reserved word in PostgreSQL
