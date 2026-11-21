@@ -190,7 +190,7 @@ insert_into_tables = """
     INSERT INTO movie_genre
         SELECT m.movie_id, g.genre_id
         FROM movie AS m
-        INNER JOIN movielensmovies AS imdbTB ON imdbTB.tconst = m.imdb_id
+        INNER JOIN movielensmovies AS imdbTB ON imdbTB.movieid = m.movie_id
         INNER JOIN genre AS g ON g.genre_name = imdbTB.genre
         ON CONFLICT DO NOTHING;
         
