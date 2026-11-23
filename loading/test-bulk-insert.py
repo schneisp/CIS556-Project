@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
     startYear INT,
     endYear INT,
     runtimeMinutes INT,
-    genre VARCHAR(255) NOT NULL,
+    genre VARCHAR(255),
     PRIMARY KEY (tconst, titleType, primaryTitle, genre)
 );
 CREATE TABLE IF NOT EXISTS IMDBTitleCrewDirectors (
