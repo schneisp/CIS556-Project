@@ -148,7 +148,9 @@ insert_into_tables = """
         SELECT ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
         FROM MovieLensLinks as ml
         INNER JOIN IMDBTitleBasics AS imdb ON imdb.tconst = 'tt' || lpad(ml.imdbId::text, 7, '0')
-        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst;
+        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst
+        GROUP BY ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
+        ON CONFLICT DO NOTHING;
         
     INSERT INTO person
         SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
