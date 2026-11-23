@@ -173,9 +173,14 @@ insert_into_tables = """
         ON CONFLICT DO NOTHING;
         
     INSERT INTO genre (genre_name)
-        SELECT imdb.genre
-        FROM movielensmovies AS imdb
+        SELECT ml.genre
+        FROM movielensmovies AS ml
         ON CONFLICT DO NOTHING;
+        
+    INSERT INTO genre (genre_name)
+        SELECT imdb.genre
+        FROM imdbtitlebasics AS imdb
+        ON CONFLICT DO NOTHING;    
         
     INSERT INTO rating
         SELECT *
