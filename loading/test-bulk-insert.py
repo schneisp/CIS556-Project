@@ -317,9 +317,13 @@ INSERT INTO IMDBTitleBasics
     CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
     CASE WHEN endYear LIKE '%\\N%' THEN NULL ELSE CAST(endYear AS INT) END,
     CASE WHEN runtimeMinutes LIKE '%\\N%' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
-    CASE WHEN genre LIKE '%\\N%'THEN NULL ELSE trim(unnest(string_to_array(genre, ','))) END AS genre
+    trim(unnest(string_to_array(genre, ','))) AS genre
     FROM staging_IMDBTitleBasics
     ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
+    
+    UPDATE IMDBTitleBasics
+    SET genre = NULL
+    WHERE genre LIKE '%\\N%';
 DROP TABLE IF EXISTS staging_IMDBTitleBasics;
 """
 
