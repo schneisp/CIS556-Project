@@ -313,6 +313,18 @@ DROP TABLE IF EXISTS staging_IMDBTitleAKAs;
 
 IMDBTitleBasicsMappingQuery = """
 DROP TABLE IF EXISTS IMDBTitleBasics;
+CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
+    tconst VARCHAR(255) NOT NULL,
+    titleType VARCHAR(255) NOT NULL,
+    primaryTitle TEXT NOT NULL,
+    originalTitle TEXT NOT NULL,
+    isAdult BOOLEAN NOT NULL,
+    startYear INT,
+    endYear INT,
+    runtimeMinutes INT,
+    genre VARCHAR(255) NOT NULL,
+    PRIMARY KEY (tconst, titleType, primaryTitle, genre)
+);
 INSERT INTO IMDBTitleBasics
     SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
     CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
