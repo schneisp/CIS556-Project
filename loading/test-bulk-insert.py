@@ -312,12 +312,13 @@ DROP TABLE IF EXISTS staging_IMDBTitleAKAs;
 """
 
 IMDBTitleBasicsMappingQuery = """
+DROP TABLE IF EXISTS IMDBTitleBasics;
 INSERT INTO IMDBTitleBasics
     SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
     CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
     CASE WHEN endYear LIKE '%\\N%' THEN NULL ELSE CAST(endYear AS INT) END,
     CASE WHEN runtimeMinutes LIKE '%\\N%' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
-    genre
+    trim(unnest(string_to_array(genre, ','))) AS genre
     FROM staging_IMDBTitleBasics
     ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitleBasics;
@@ -383,22 +384,24 @@ try:
         conn.autocommit = True
         with conn.cursor() as cursor:
             print("Connected to database")
-            cursor.execute(temp_tables)
-            cursor.execute(table_creation)
-            for file in file_list:
-                escapeChar = ", QUOTE E'\b'" if file["delimiter"] == "\t" else ""
-                bulk_insert = "COPY "+file["staging_table"]+" FROM STDIN WITH (FORMAT "+file["format"]+", DELIMITER E'"+file["delimiter"]+"'"+escapeChar+", HEADER true);"
-                with open(file["path"], "rb") as f:
-                    with cursor.copy(bulk_insert) as copy:
-                        while data := f.read(8192):
-                            #print(data)
-                            copy.write(data)
-                #cursor.copy(bulk_insert)
-                if file["mapping"] != "" : cursor.execute(file["mapping"])
-                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
-                rows = cursor.fetchall()
-                print(file["staging_table"])
-                for row in rows:
-                    print(row)
+            cursor.execute(IMDBTitleBasicsMappingQuery)
+            cursor.execute("SELECT genre FROM IMDBTitleBasics GROUP BY genre")
+#            cursor.execute(temp_tables)
+#            cursor.execute(table_creation)
+#            for file in file_list:
+#                escapeChar = ", QUOTE E'\b'" if file["delimiter"] == "\t" else ""
+#                bulk_insert = "COPY "+file["staging_table"]+" FROM STDIN WITH (FORMAT "+file["format"]+", DELIMITER E'"+file["delimiter"]+"'"+escapeChar+", HEADER true);"
+#                with open(file["path"], "rb") as f:
+#                    with cursor.copy(bulk_insert) as copy:
+#                        while data := f.read(8192):
+#                            #print(data)
+#                            copy.write(data)
+#                #cursor.copy(bulk_insert)
+#                if file["mapping"] != "" : cursor.execute(file["mapping"])
+#                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
+            rows = cursor.fetchall()
+            #print(file["staging_table"])
+            for row in rows:
+                print(row)
 except psycopg.Error as e:
     print("Error while connecting to PostgreSQL", e)
