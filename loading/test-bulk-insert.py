@@ -374,13 +374,13 @@ IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBT
 IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitlePrincipalsMappingQuery}
 IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleRatingsMappingQuery}
 
-#file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
-#             MovieLensGenomeTags, MovieLensGenomeScores,
-#             IMDBNameBasicsProfessions, IMDBTitleAKAs,
-#             IMDBTitleBasics, IMDBTitleCrewDirectors,
-#             IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
+file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
+             MovieLensGenomeTags, MovieLensGenomeScores,
+             IMDBNameBasicsProfessions, IMDBTitleAKAs,
+             IMDBTitleBasics, IMDBTitleCrewDirectors,
+             IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
 
-file_list = [IMDBTitleBasics]
+#file_list = [IMDBTitleBasics]
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
@@ -399,8 +399,8 @@ try:
                             copy.write(data)
                 #cursor.copy(bulk_insert)
                 if file["mapping"] != "" : cursor.execute(file["mapping"])
-                #cursor.execute("select * from "+file["table"]+" LIMIT 100;")
-                cursor.execute("select genre from " + file["table"] + " GROUP BY genre;")
+                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
+                #cursor.execute("select genre from " + file["table"] + " GROUP BY genre;")
             rows = cursor.fetchall()
             #print(file["staging_table"])
             for row in rows:
