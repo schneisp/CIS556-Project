@@ -312,19 +312,6 @@ DROP TABLE IF EXISTS staging_IMDBTitleAKAs;
 """
 
 IMDBTitleBasicsMappingQuery = """
-DROP TABLE IF EXISTS IMDBTitleBasics;
-CREATE TABLE IF NOT EXISTS IMDBTitleBasics (
-    tconst VARCHAR(255) NOT NULL,
-    titleType VARCHAR(255) NOT NULL,
-    primaryTitle TEXT NOT NULL,
-    originalTitle TEXT NOT NULL,
-    isAdult BOOLEAN NOT NULL,
-    startYear INT,
-    endYear INT,
-    runtimeMinutes INT,
-    genre VARCHAR(255) NOT NULL,
-    PRIMARY KEY (tconst, titleType, primaryTitle, genre)
-);
 INSERT INTO IMDBTitleBasics
     SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
     CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
@@ -383,34 +370,32 @@ IMDBTitleEpisode = {"table": "IMDBTitleEpisode", "staging_table": "staging_IMDBT
 IMDBTitlePrincipals = {"table": "IMDBTitlePrincipals", "staging_table": "staging_IMDBTitlePrincipals", "path": "../data/imdb/title.principals.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitlePrincipalsMappingQuery}
 IMDBTitleRatings = {"table": "IMDBTitleRatings", "staging_table": "staging_IMDBTitleRatings", "path": "../data/imdb/title.ratings.tsv", "format": "csv", "delimiter": "\t", "mapping": IMDBTitleRatingsMappingQuery}
 
-file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
-             MovieLensGenomeTags, MovieLensGenomeScores,
-             IMDBNameBasicsProfessions, IMDBTitleAKAs,
-             IMDBTitleBasics, IMDBTitleCrewDirectors,
-             IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
+#file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
+#             MovieLensGenomeTags, MovieLensGenomeScores,
+#             IMDBNameBasicsProfessions, IMDBTitleAKAs,
+#             IMDBTitleBasics, IMDBTitleCrewDirectors,
+#             IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
 
-#file_list = [IMDBTitlePrincipals]
+file_list = [IMDBTitleBasics]
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
         conn.autocommit = True
         with conn.cursor() as cursor:
             print("Connected to database")
-            cursor.execute(IMDBTitleBasicsMappingQuery)
-            cursor.execute("SELECT genre FROM IMDBTitleBasics GROUP BY genre")
-#            cursor.execute(temp_tables)
-#            cursor.execute(table_creation)
-#            for file in file_list:
-#                escapeChar = ", QUOTE E'\b'" if file["delimiter"] == "\t" else ""
-#                bulk_insert = "COPY "+file["staging_table"]+" FROM STDIN WITH (FORMAT "+file["format"]+", DELIMITER E'"+file["delimiter"]+"'"+escapeChar+", HEADER true);"
-#                with open(file["path"], "rb") as f:
-#                    with cursor.copy(bulk_insert) as copy:
-#                        while data := f.read(8192):
-#                            #print(data)
-#                            copy.write(data)
-#                #cursor.copy(bulk_insert)
-#                if file["mapping"] != "" : cursor.execute(file["mapping"])
-#                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
+            cursor.execute(temp_tables)
+            cursor.execute(table_creation)
+            for file in file_list:
+                escapeChar = ", QUOTE E'\b'" if file["delimiter"] == "\t" else ""
+                bulk_insert = "COPY "+file["staging_table"]+" FROM STDIN WITH (FORMAT "+file["format"]+", DELIMITER E'"+file["delimiter"]+"'"+escapeChar+", HEADER true);"
+                with open(file["path"], "rb") as f:
+                    with cursor.copy(bulk_insert) as copy:
+                        while data := f.read(8192):
+                            #print(data)
+                            copy.write(data)
+                #cursor.copy(bulk_insert)
+                if file["mapping"] != "" : cursor.execute(file["mapping"])
+                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
             rows = cursor.fetchall()
             #print(file["staging_table"])
             for row in rows:
