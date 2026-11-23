@@ -395,7 +395,8 @@ try:
                             copy.write(data)
                 #cursor.copy(bulk_insert)
                 if file["mapping"] != "" : cursor.execute(file["mapping"])
-                cursor.execute("select * from "+file["table"]+" LIMIT 100;")
+                #cursor.execute("select * from "+file["table"]+" LIMIT 100;")
+                cursor.execute("select genre from " + file["table"] + " GROUP BY genre;")
             rows = cursor.fetchall()
             #print(file["staging_table"])
             for row in rows:
