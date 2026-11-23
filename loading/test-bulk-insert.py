@@ -321,9 +321,9 @@ INSERT INTO IMDBTitleBasics
     FROM staging_IMDBTitleBasics
     ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
     
---    UPDATE IMDBTitleBasics
---    SET genre = 'N/A'
---    WHERE genre LIKE '%\\N%';
+    UPDATE IMDBTitleBasics
+    SET genre = '(no genres listed)'
+    WHERE genre LIKE '%\\N%';
 DROP TABLE IF EXISTS staging_IMDBTitleBasics;
 """
 
