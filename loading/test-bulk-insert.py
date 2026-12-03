@@ -342,7 +342,7 @@ INSERT INTO IMDBTitlePrincipals
     SELECT  tconst, CAST(ordering AS INT), nconst, category, job,
     CASE WHEN elem.val LIKE '%\\N%' THEN category ELSE elem.val END
     FROM staging_IMDBTitlePrincipals
-    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character LIKE '%\\N%' THEN 'N/A' ELSE character END)::jsonb) AS elem(val)
+    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character LIKE '%\\N%' THEN 'Not Applicable' ELSE character END)::jsonb) AS elem(val)
     ON CONFLICT (tconst, ordering, nconst, character) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitlePrincipals;
 """
