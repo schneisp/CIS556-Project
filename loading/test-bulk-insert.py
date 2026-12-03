@@ -339,7 +339,7 @@ DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
 
 IMDBTitlePrincipalsMappingQuery = """
 INSERT INTO IMDBTitlePrincipals
-    SELECT  tconst, CAST(ordering AS INT), nconst, category, job,
+    SELECT  tconst, CAST(ordering AS INT), nconst, category, CASE WHEN job LIKE '%\\N%' THEN NULL ELSE job END,
     CASE WHEN elem.val LIKE '%\\N%' THEN category ELSE elem.val END
     FROM staging_IMDBTitlePrincipals
     CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character LIKE '%\\N%' THEN '["N/A"]' ELSE character END)::jsonb) AS elem(val)
@@ -380,7 +380,7 @@ file_list = [MovieLensLinks, MovieLensMovies, MovieLensRatings, MovieLensTags,
              IMDBTitleBasics, IMDBTitleCrewDirectors,
              IMDBTitleEpisode, IMDBTitlePrincipals, IMDBTitleRatings]
 
-file_list = [IMDBTitlePrincipals]
+#file_list = [IMDBTitlePrincipals]
 
 try:
     with psycopg.connect(**DB_PARAMETERS) as conn:
