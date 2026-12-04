@@ -20,9 +20,9 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Run schema automatically on first startup
-      - ./schema/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ../schema/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       # MovieLens + IMDb datasets
-      - ./data:/data:ro
+      - ../data:/data:ro
     shm_size: 1gb
     command:
       - "postgres"

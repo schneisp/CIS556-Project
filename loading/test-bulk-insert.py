@@ -3,14 +3,16 @@ from io import StringIO
 import psycopg
 import csv
 from datetime import datetime, timezone
-from docutils.writers import null
 
+import os
+
+# Password comes from the environment so it is not committed (README team rules).
 DB_PARAMETERS = {
-    "host": "localhost",
-    "port": "5432",
-    "dbname": "moviedb",
-    "user": "cis556_movies",
-    "password": "abc123",
+    "host": os.environ.get("PGHOST", "localhost"),
+    "port": os.environ.get("PGPORT", "5432"),
+    "dbname": os.environ.get("PGDATABASE", "moviedb"),
+    "user": os.environ.get("PGUSER", "cis556_movies"),
+    "password": os.environ.get("PGPASSWORD", ""),
 }
 
 temp_tables = """
@@ -269,15 +271,15 @@ DROP TABLE IF EXISTS staging_MovieLensGenomeScores;
 IMDBNameBasicsProfessionsMappingQuery = """
 INSERT INTO IMDBNameBasicsProfessions
     SELECT  nconst, primaryName, 
-            CASE WHEN birthYear LIKE '%\\N%' THEN NULL ELSE CAST(birthYear AS INT) END, 
-            CASE WHEN deathYear LIKE '%\\N%' THEN NULL ELSE CAST(deathYear AS INT) END, 
+            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
+            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
             string_to_table(professions, ',')   
     FROM staging_IMDBNameBasics
     ON CONFLICT (nconst, primaryName, profession) DO NOTHING;
 INSERT INTO IMDBNameBasicsTitles
     SELECT  nconst, primaryName, 
-            CASE WHEN birthYear LIKE '%\\N%' THEN NULL ELSE CAST(birthYear AS INT) END, 
-            CASE WHEN deathYear LIKE '%\\N%' THEN NULL ELSE CAST(deathYear AS INT) END, 
+            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
+            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
             string_to_table(titles, ',')  
     FROM staging_IMDBNameBasics
     ON CONFLICT (nconst, primaryName, knownForTitle) DO NOTHING;
@@ -301,10 +303,10 @@ DROP TABLE IF EXISTS staging_IMDBTitleCrew;
 IMDBTitleAKAsMappingQuery = """
 INSERT INTO IMDBTitleAKAs
     SELECT  titleId, CAST(ordering AS INT), title,
-    CASE WHEN region LIKE '%\\N%' THEN NULL ELSE region END,
-    CASE WHEN language LIKE '%\\N%' THEN NULL ELSE language END,
-    CASE WHEN types LIKE '%\\N%' THEN NULL ELSE types END,
-    CASE WHEN attributes  LIKE '%\\N%' THEN NULL ELSE attributes END,
+    CASE WHEN region = '\\N' THEN NULL ELSE region END,
+    CASE WHEN language = '\\N' THEN NULL ELSE language END,
+    CASE WHEN types = '\\N' THEN NULL ELSE types END,
+    CASE WHEN attributes  = '\\N' THEN NULL ELSE attributes END,
     CAST(isOriginalTitle AS BOOLEAN) 
     FROM staging_IMDBTitleAKAs
     ON CONFLICT (titleId, ordering) DO NOTHING;
@@ -314,35 +316,40 @@ DROP TABLE IF EXISTS staging_IMDBTitleAKAs;
 IMDBTitleBasicsMappingQuery = """
 INSERT INTO IMDBTitleBasics
     SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
-    CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
-    CASE WHEN endYear LIKE '%\\N%' THEN NULL ELSE CAST(endYear AS INT) END,
-    CASE WHEN runtimeMinutes LIKE '%\\N%' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
+    CASE WHEN startYear = '\\N' THEN NULL ELSE CAST(startYear AS INT) END,
+    CASE WHEN endYear = '\\N' THEN NULL ELSE CAST(endYear AS INT) END,
+    CASE WHEN runtimeMinutes = '\\N' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
     trim(unnest(string_to_array(genre, ','))) AS genre
     FROM staging_IMDBTitleBasics
     ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
     
     UPDATE IMDBTitleBasics
     SET genre = '(no genres listed)'
-    WHERE genre LIKE '%\\N%';
+    WHERE genre = '\\N';
 DROP TABLE IF EXISTS staging_IMDBTitleBasics;
 """
 
 IMDBTitleEpisodeMappingQuery = """
 INSERT INTO IMDBTitleEpisode
     SELECT  tconst, parentTconst,
-    CASE WHEN seasonNumber LIKE '%\\N%' THEN NULL ELSE CAST(seasonNumber AS INT) END,
-    CASE WHEN episodeNumber LIKE '%\\N%' THEN NULL ELSE CAST(episodeNumber AS INT) END
+    CASE WHEN seasonNumber = '\\N' THEN NULL ELSE CAST(seasonNumber AS INT) END,
+    CASE WHEN episodeNumber = '\\N' THEN NULL ELSE CAST(episodeNumber AS INT) END
     FROM staging_IMDBTitleEpisode
     ON CONFLICT (tconst, parentTconst) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
 """
 
+# NOTE (Nehasai): IMDb's missing-value marker is the literal two characters \N.
+# The checks used to be  x LIKE '%\N%' , but in LIKE a backslash escapes the next
+# character, so that pattern matched ANY value containing a capital N
+# (characters "Neo", "Nick", "Narrator"; jobs; regions like 'NZ'), and those were
+# wrongly turned into NULL / 'N/A'. They are now exact matches:  x = '\N' .
 IMDBTitlePrincipalsMappingQuery = """
 INSERT INTO IMDBTitlePrincipals
-    SELECT  tconst, CAST(ordering AS INT), nconst, category, CASE WHEN job LIKE '%\\N%' THEN NULL ELSE job END,
-    CASE WHEN elem.val LIKE '%\\N%' THEN category ELSE elem.val END
+    SELECT  tconst, CAST(ordering AS INT), nconst, category, CASE WHEN job = '\\N' THEN NULL ELSE job END,
+    CASE WHEN elem.val = '\\N' THEN category ELSE elem.val END
     FROM staging_IMDBTitlePrincipals
-    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character LIKE '%\\N%' THEN '["N/A"]' ELSE character END)::jsonb) AS elem(val)
+    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character = '\\N' THEN '["N/A"]' ELSE character END)::jsonb) AS elem(val)
     ON CONFLICT (tconst, ordering, nconst, character) DO NOTHING;
 DROP TABLE IF EXISTS staging_IMDBTitlePrincipals;
 """

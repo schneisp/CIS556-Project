@@ -1,0 +1,452 @@
+--- orig/test-bulk-insert.py	2026-12-03 18:57:00.283725575 -0500
++++ patched/test-bulk-insert.py	2026-12-03 18:57:07.247256580 -0500
+@@ -3,14 +3,16 @@
+ import psycopg
+ import csv
+ from datetime import datetime, timezone
+-from docutils.writers import null
+ 
++import os
++
++# Password comes from the environment so it is not committed (README team rules).
+ DB_PARAMETERS = {
+-    "host": "localhost",
+-    "port": "5432",
+-    "dbname": "moviedb",
+-    "user": "cis556_movies",
+-    "password": "abc123",
++    "host": os.environ.get("PGHOST", "localhost"),
++    "port": os.environ.get("PGPORT", "5432"),
++    "dbname": os.environ.get("PGDATABASE", "moviedb"),
++    "user": os.environ.get("PGUSER", "cis556_movies"),
++    "password": os.environ.get("PGPASSWORD", ""),
+ }
+ 
+ temp_tables = """
+@@ -269,15 +271,15 @@
+ IMDBNameBasicsProfessionsMappingQuery = """
+ INSERT INTO IMDBNameBasicsProfessions
+     SELECT  nconst, primaryName, 
+-            CASE WHEN birthYear LIKE '%\\N%' THEN NULL ELSE CAST(birthYear AS INT) END, 
+-            CASE WHEN deathYear LIKE '%\\N%' THEN NULL ELSE CAST(deathYear AS INT) END, 
++            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
++            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
+             string_to_table(professions, ',')   
+     FROM staging_IMDBNameBasics
+     ON CONFLICT (nconst, primaryName, profession) DO NOTHING;
+ INSERT INTO IMDBNameBasicsTitles
+     SELECT  nconst, primaryName, 
+-            CASE WHEN birthYear LIKE '%\\N%' THEN NULL ELSE CAST(birthYear AS INT) END, 
+-            CASE WHEN deathYear LIKE '%\\N%' THEN NULL ELSE CAST(deathYear AS INT) END, 
++            CASE WHEN birthYear = '\\N' THEN NULL ELSE CAST(birthYear AS INT) END, 
++            CASE WHEN deathYear = '\\N' THEN NULL ELSE CAST(deathYear AS INT) END, 
+             string_to_table(titles, ',')  
+     FROM staging_IMDBNameBasics
+     ON CONFLICT (nconst, primaryName, knownForTitle) DO NOTHING;
+@@ -301,10 +303,10 @@
+ IMDBTitleAKAsMappingQuery = """
+ INSERT INTO IMDBTitleAKAs
+     SELECT  titleId, CAST(ordering AS INT), title,
+-    CASE WHEN region LIKE '%\\N%' THEN NULL ELSE region END,
+-    CASE WHEN language LIKE '%\\N%' THEN NULL ELSE language END,
+-    CASE WHEN types LIKE '%\\N%' THEN NULL ELSE types END,
+-    CASE WHEN attributes  LIKE '%\\N%' THEN NULL ELSE attributes END,
++    CASE WHEN region = '\\N' THEN NULL ELSE region END,
++    CASE WHEN language = '\\N' THEN NULL ELSE language END,
++    CASE WHEN types = '\\N' THEN NULL ELSE types END,
++    CASE WHEN attributes  = '\\N' THEN NULL ELSE attributes END,
+     CAST(isOriginalTitle AS BOOLEAN) 
+     FROM staging_IMDBTitleAKAs
+     ON CONFLICT (titleId, ordering) DO NOTHING;
+@@ -314,35 +316,40 @@
+ IMDBTitleBasicsMappingQuery = """
+ INSERT INTO IMDBTitleBasics
+     SELECT  tconst, titleType, primaryTitle, originalTitle, CAST(isAdult AS BOOLEAN),
+-    CASE WHEN startYear LIKE '%\\N%' THEN NULL ELSE CAST(startYear AS INT) END,
+-    CASE WHEN endYear LIKE '%\\N%' THEN NULL ELSE CAST(endYear AS INT) END,
+-    CASE WHEN runtimeMinutes LIKE '%\\N%' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
++    CASE WHEN startYear = '\\N' THEN NULL ELSE CAST(startYear AS INT) END,
++    CASE WHEN endYear = '\\N' THEN NULL ELSE CAST(endYear AS INT) END,
++    CASE WHEN runtimeMinutes = '\\N' THEN NULL ELSE CAST(runtimeMinutes AS INT) END,
+     trim(unnest(string_to_array(genre, ','))) AS genre
+     FROM staging_IMDBTitleBasics
+     ON CONFLICT (tconst, titleType, primaryTitle, genre) DO NOTHING;
+     
+     UPDATE IMDBTitleBasics
+     SET genre = '(no genres listed)'
+-    WHERE genre LIKE '%\\N%';
++    WHERE genre = '\\N';
+ DROP TABLE IF EXISTS staging_IMDBTitleBasics;
+ """
+ 
+ IMDBTitleEpisodeMappingQuery = """
+ INSERT INTO IMDBTitleEpisode
+     SELECT  tconst, parentTconst,
+-    CASE WHEN seasonNumber LIKE '%\\N%' THEN NULL ELSE CAST(seasonNumber AS INT) END,
+-    CASE WHEN episodeNumber LIKE '%\\N%' THEN NULL ELSE CAST(episodeNumber AS INT) END
++    CASE WHEN seasonNumber = '\\N' THEN NULL ELSE CAST(seasonNumber AS INT) END,
++    CASE WHEN episodeNumber = '\\N' THEN NULL ELSE CAST(episodeNumber AS INT) END
+     FROM staging_IMDBTitleEpisode
+     ON CONFLICT (tconst, parentTconst) DO NOTHING;
+ DROP TABLE IF EXISTS staging_IMDBTitleEpisode;
+ """
+ 
++# NOTE (Nehasai): IMDb's missing-value marker is the literal two characters \N.
++# The checks used to be  x LIKE '%\N%' , but in LIKE a backslash escapes the next
++# character, so that pattern matched ANY value containing a capital N
++# (characters "Neo", "Nick", "Narrator"; jobs; regions like 'NZ'), and those were
++# wrongly turned into NULL / 'N/A'. They are now exact matches:  x = '\N' .
+ IMDBTitlePrincipalsMappingQuery = """
+ INSERT INTO IMDBTitlePrincipals
+-    SELECT  tconst, CAST(ordering AS INT), nconst, category, CASE WHEN job LIKE '%\\N%' THEN NULL ELSE job END,
+-    CASE WHEN elem.val LIKE '%\\N%' THEN category ELSE elem.val END
++    SELECT  tconst, CAST(ordering AS INT), nconst, category, CASE WHEN job = '\\N' THEN NULL ELSE job END,
++    CASE WHEN elem.val = '\\N' THEN category ELSE elem.val END
+     FROM staging_IMDBTitlePrincipals
+-    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character LIKE '%\\N%' THEN '["N/A"]' ELSE character END)::jsonb) AS elem(val)
++    CROSS JOIN LATERAL jsonb_array_elements_text((CASE WHEN character = '\\N' THEN '["N/A"]' ELSE character END)::jsonb) AS elem(val)
+     ON CONFLICT (tconst, ordering, nconst, character) DO NOTHING;
+ DROP TABLE IF EXISTS staging_IMDBTitlePrincipals;
+ """
+--- orig/tables-from-raw.py	2026-12-03 18:57:00.285327743 -0500
++++ patched/tables-from-raw.py	2026-12-03 18:57:27.058694280 -0500
+@@ -1,249 +1,111 @@
+-from io import StringIO
++"""Fill the final schema (schema/schema.sql) from the intermediate tables
++created by test-bulk-insert.py.
++
++Changes by Nehasai (marked NEW / FIX below):
++  * schema is read from ../schema/schema.sql instead of an embedded copy of the
++    draft, so there is one schema file for Docker and for this script
++  * FIX lpad(): 8-digit IMDb ids (tt10000000+) were cut down to 7 digits
++  * movie keeps matched titles that have no IMDb rating (LEFT JOIN)
++  * person: only people credited on a kept movie (Requirements, assumption 2),
++    instead of all ~13M IMDb names
++  * genre: MovieLens genres only (recommended answer to the open question)
++  * credit no longer has a characters column -> credit_character, one row each
++  * VACUUM ANALYZE at the end (needed before any EXPLAIN ANALYZE timing)
++"""
++import os
++from pathlib import Path
+ 
+ import psycopg
+-import csv
+-from datetime import datetime, timezone
+-from docutils.writers import null
+ 
+ DB_PARAMETERS = {
+-    "host": "localhost",
+-    "port": "5432",
+-    "dbname": "moviedb",
+-    "user": "cis556_movies",
+-    "password": "abc123",
++    "host": os.environ.get("PGHOST", "localhost"),
++    "port": os.environ.get("PGPORT", "5432"),
++    "dbname": os.environ.get("PGDATABASE", "moviedb"),
++    "user": os.environ.get("PGUSER", "cis556_movies"),
++    "password": os.environ.get("PGPASSWORD", ""),
+ }
+ 
+-table_create = """
+-    -- =====================================================================
+--- CIS 556 Movie Database (MovieLens + IMDb) - PostgreSQL schema
+--- Author: Kefa Kioge    Status: DRAFT for review by Nehasai
+--- Source: ER Diagram document. Requires PostgreSQL 10 or newer.
+---
+--- This is the BASELINE schema: only primary key and unique indexes
+--- (which PostgreSQL creates automatically). Extra indexes for tuning
+--- are listed at the bottom, commented out, so the "before" EXPLAIN
+--- ANALYZE measurements are taken without them.
+--- =====================================================================
+-
+--- ---------------------------------------------------------------------
+--- Optional clean rebuild (uncomment to wipe everything and start over)
+--- ---------------------------------------------------------------------
+-DROP TABLE IF EXISTS credit, movie_genre, tag, rating, genre, person, users, movie CASCADE;
+-
+-
+--- ---------------------------------------------------------------------
+--- Core entities
+--- ---------------------------------------------------------------------
+-
+-CREATE TABLE movie (
+-    movie_id         INTEGER      PRIMARY KEY,               -- MovieLens movie id
+-    imdb_id          TEXT         NOT NULL UNIQUE,           -- e.g. tt0114709 (links file gives the number only)
+-    title            TEXT         NOT NULL,
+-    release_year     INTEGER,
+-    runtime_minutes  INTEGER,
+-    title_type       TEXT,                                   -- IMDb titleType
+-    imdb_avg_rating  NUMERIC(3,1),                           -- IMDb scale, 1 to 10
+-    imdb_num_votes   INTEGER,
+-    CONSTRAINT movie_imdb_id_format  CHECK (imdb_id ~ '^tt[0-9]+$'),
+-    CONSTRAINT movie_year_range      CHECK (release_year IS NULL OR release_year BETWEEN 1870 AND 2100),
+-    CONSTRAINT movie_runtime_pos     CHECK (runtime_minutes IS NULL OR runtime_minutes > 0),
+-    CONSTRAINT movie_imdb_rating_rng CHECK (imdb_avg_rating IS NULL OR imdb_avg_rating BETWEEN 1 AND 10),
+-    CONSTRAINT movie_imdb_votes_pos  CHECK (imdb_num_votes IS NULL OR imdb_num_votes >= 0)
+-);
+-
+-CREATE TABLE person (
+-    person_id   TEXT     PRIMARY KEY,                        -- IMDb nconst, e.g. nm0000093
+-    name        TEXT     NOT NULL,
+-    birth_year  INTEGER,
+-    death_year  INTEGER,
+-    CONSTRAINT person_id_format  CHECK (person_id ~ '^nm[0-9]+$'),
+-    CONSTRAINT person_years_ok   CHECK (death_year IS NULL OR birth_year IS NULL OR death_year >= birth_year)
+-);
+-
+--- Named users because USER is a reserved word in PostgreSQL
+-CREATE TABLE users (
+-    user_id  INTEGER  PRIMARY KEY                            -- MovieLens user id (anonymous)
+-);
+-
+-CREATE TABLE genre (
+-    genre_id    INTEGER  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+-    genre_name  TEXT     NOT NULL UNIQUE
+-);
+-
+-
+--- ---------------------------------------------------------------------
+--- Linking tables (many-to-many relationships)
+--- ---------------------------------------------------------------------
+-
+-CREATE TABLE rating (
+-    user_id   INTEGER      NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+-    movie_id  INTEGER      NOT NULL REFERENCES movie (movie_id) ON DELETE CASCADE,
+-    rating    NUMERIC(2,1) NOT NULL,
+-    rated_at  TIMESTAMP    NOT NULL,                         -- store in UTC
+-    PRIMARY KEY (user_id, movie_id),
+-    CONSTRAINT rating_value_chk CHECK (rating BETWEEN 0.5 AND 5.0 AND rating * 2 = TRUNC(rating * 2))
+-);
+-
+-CREATE TABLE tag (
+-    user_id    INTEGER    NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+-    movie_id   INTEGER    NOT NULL REFERENCES movie (movie_id) ON DELETE CASCADE,
+-    tag_text   TEXT       NOT NULL,
+-    tagged_at  TIMESTAMP  NOT NULL,                          -- store in UTC
+-    PRIMARY KEY (user_id, movie_id, tag_text)
+-);
+-
+-CREATE TABLE movie_genre (
+-    movie_id  INTEGER  NOT NULL REFERENCES movie (movie_id) ON DELETE CASCADE,
+-    genre_id  INTEGER  NOT NULL REFERENCES genre (genre_id) ON DELETE CASCADE,
+-    PRIMARY KEY (movie_id, genre_id)
+-);
+-
+-CREATE TABLE credit (
+-    movie_id    INTEGER  NOT NULL REFERENCES movie (movie_id) ON DELETE CASCADE,
+-    ordering    INTEGER  NOT NULL,                           -- billing order within the movie (IMDb)
+-    person_id   TEXT     NOT NULL REFERENCES person (person_id) ON DELETE CASCADE,
+-    category    TEXT     NOT NULL,                           -- actor, actress, director, writer, ...
+-    job         TEXT,
+-    characters  TEXT,
+-    PRIMARY KEY (movie_id, ordering),
+-    CONSTRAINT credit_ordering_pos CHECK (ordering > 0)
+-);
+-
+-
+--- ---------------------------------------------------------------------
+--- Loading notes (for Spencer)
+--- ---------------------------------------------------------------------
+--- 1. Load parents before children, in this order:
+---      users, genre, movie, person, movie_genre, rating, tag, credit
+--- 2. Load raw files into staging tables first, then INSERT ... SELECT into
+---    these tables after cleaning. Do not COPY raw files straight in.
+--- 3. IMDb files use \\N for missing values. Convert to NULL.
+--- 4. MovieLens timestamps are Unix seconds. Convert while loading:
+---      to_timestamp(ts) AT TIME ZONE 'UTC'
+--- 5. MovieLens links.csv gives the IMDb id as a number. Build the key as
+---      'tt' || lpad(imdbId::text, 7, '0')
+--- 6. MovieLens genres are one pipe-separated string per movie. Split with
+---      unnest(string_to_array(genres, '|'))
+--- 7. Drop foreign keys or indexes during the big rating load only if it is
+---    too slow, and recreate them afterwards. Run ANALYZE when done.
+-
+-
+--- ---------------------------------------------------------------------
+--- Optional tuning indexes - DO NOT CREATE until the baseline
+--- EXPLAIN ANALYZE results are recorded. Candidates come from the
+--- analytical queries file.
+--- ---------------------------------------------------------------------
+--- CREATE INDEX idx_rating_movie        ON rating (movie_id);
+--- CREATE INDEX idx_rating_rated_at     ON rating (rated_at);
+--- CREATE INDEX idx_movie_release_year  ON movie (release_year);
+--- CREATE INDEX idx_movie_genre_genre   ON movie_genre (genre_id, movie_id);
+--- CREATE INDEX idx_credit_person       ON credit (person_id);
+--- CREATE INDEX idx_credit_category     ON credit (category, person_id);
+--- CREATE INDEX idx_person_name         ON person (name);
+--- CREATE INDEX idx_tag_movie           ON tag (movie_id);
+-"""
++SCHEMA_FILE = Path(__file__).resolve().parent.parent / "schema" / "schema.sql"
++
++# NEW: rebuild from the single team schema file
++table_create = (
++    "DROP TABLE IF EXISTS credit_character, credit, movie_genre, tag, rating, "
++    "genre, person, users, movie CASCADE;\n" + SCHEMA_FILE.read_text()
++)
+ 
+ insert_into_tables = """
++    -- FIX: plain lpad(x, 7, '0') truncates ids with 8+ digits
+     INSERT INTO movie
+-        SELECT ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
+-        FROM MovieLensLinks as ml
+-        INNER JOIN IMDBTitleBasics AS imdb ON imdb.tconst = 'tt' || lpad(ml.imdbId::text, 7, '0')
+-        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst
+-        GROUP BY ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
+-        ON CONFLICT DO NOTHING;
+-        
+-    INSERT INTO person
+-        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+-        FROM imdbnamebasicsprofessions as imdb
+-        WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
++        SELECT ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype,
++               imdbRate.averagerating, imdbRate.numvotes
++        FROM MovieLensLinks AS ml
++        INNER JOIN IMDBTitleBasics AS imdb
++                ON imdb.tconst = 'tt' || CASE WHEN ml.imdbId < 1000000 THEN lpad(ml.imdbId::text, 7, '0')
++                                              ELSE ml.imdbId::text END
++        LEFT JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst
++        GROUP BY ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype,
++                 imdbRate.averagerating, imdbRate.numvotes
+         ON CONFLICT DO NOTHING;
++
++    -- NEW: only people with a credit on a kept movie
+     INSERT INTO person
+-        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+-        FROM imdbnamebasicstitles as imdb
+-        WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
++        SELECT DISTINCT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
++        FROM imdbnamebasicsprofessions AS imdb
++        WHERE (imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear)
++          AND imdb.nconst IN (SELECT p.nconst FROM imdbtitleprincipals p JOIN movie m ON m.imdb_id = p.tconst)
+         ON CONFLICT DO NOTHING;
+-        
++
+     INSERT INTO users
+-        SELECT ml.userid
+-        FROM movielensratings AS ml
++        SELECT ml.userid FROM movielensratings AS ml
+         ON CONFLICT DO NOTHING;
+     INSERT INTO users
+-        SELECT ml.userid
+-        FROM movielenstags AS ml
++        SELECT ml.userid FROM movielenstags AS ml
+         ON CONFLICT DO NOTHING;
+-        
++
++    -- NEW: MovieLens genres only; IMDb's list differs (Music/Musical, Family/Children...)
+     INSERT INTO genre (genre_name)
+-        SELECT ml.genre
++        SELECT DISTINCT ml.genre
+         FROM movielensmovies AS ml
++        WHERE ml.genre <> '(no genres listed)'
+         ON CONFLICT DO NOTHING;
+-        
+-    INSERT INTO genre (genre_name)
+-        SELECT imdb.genre
+-        FROM imdbtitlebasics AS imdb
+-        ON CONFLICT DO NOTHING;    
+-        
++
+     INSERT INTO rating
+         SELECT *
+-        FROM movielensratings AS m 
+-        WHERE m.movieid IN (SELECT movie_id FROM movie) AND m.userid IN (SELECT user_id FROM users)     
++        FROM movielensratings AS m
++        WHERE m.movieid IN (SELECT movie_id FROM movie) AND m.userid IN (SELECT user_id FROM users)
+         ON CONFLICT DO NOTHING;
+-        
++
+     INSERT INTO tag
+         SELECT *
+         FROM movielenstags
+-        WHERE movieid IN (SELECT movie_id FROM movie) 
++        WHERE movieid IN (SELECT movie_id FROM movie)
+         ON CONFLICT DO NOTHING;
+-        
++
+     INSERT INTO movie_genre
+         SELECT m.movie_id, g.genre_id
+         FROM movie AS m
+-        INNER JOIN movielensmovies AS imdbTB ON imdbTB.movieid = m.movie_id
+-        INNER JOIN genre AS g ON g.genre_name = imdbTB.genre
++        INNER JOIN movielensmovies AS ml ON ml.movieid = m.movie_id
++        INNER JOIN genre AS g ON g.genre_name = ml.genre
+         ON CONFLICT DO NOTHING;
+-        
+-    INSERT INTO movie_genre
+-        SELECT m.movie_id, g.genre_id
+-        FROM movie AS m
+-        INNER JOIN IMDBtitlebasics AS imdbTB ON imdbTB.tconst = m.imdb_id
+-        INNER JOIN genre AS g ON g.genre_name = imdbTB.genre
+-        ON CONFLICT DO NOTHING;    
+-        
++
++    -- NEW: credit without characters. IMDBTitlePrincipals has one row per
++    -- character, so GROUP BY folds them back to one row per (movie, ordering).
+     INSERT INTO credit
+-        SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
++        SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
+         FROM movie AS m
+-        INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
++        INNER JOIN imdbtitleprincipals AS imdbTP ON imdbTP.tconst = m.imdb_id
+         WHERE imdbTP.nconst IN (SELECT person_id FROM person)
+         GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
+         ON CONFLICT DO NOTHING;
+-        
+-"""
+-
+ 
+-quickTest = """
+-
+-    INSERT INTO movie
+-        SELECT ml.movieID, imdb.tconst, imdb.primarytitle, imdb.startyear, imdb.runtimeminutes, imdb.titletype, imdbRate.averagerating, imdbRate.numvotes
+-        FROM MovieLensLinks as ml
+-        INNER JOIN IMDBTitleBasics AS imdb ON imdb.tconst = 'tt' || lpad(ml.imdbId::text, 7, '0')
+-        INNER JOIN IMDBTitleRatings AS imdbRate ON imdbRate.tconst = imdb.tconst;
+-        
+-    INSERT INTO person
+-        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+-        FROM imdbnamebasicsprofessions as imdb
+-        WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
+-        ON CONFLICT DO NOTHING;
+-    INSERT INTO person
+-        SELECT imdb.nconst, imdb.primaryname, imdb.birthyear, imdb.deathyear
+-        FROM imdbnamebasicstitles as imdb
+-        WHERE imdb.deathyear IS NULL OR imdb.birthyear IS NULL OR imdb.deathyear >= imdb.birthyear
+-        ON CONFLICT DO NOTHING;
+-        
+-    INSERT INTO credit
+-        SELECT m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job, ARRAY_AGG(imdbTP."character")
+-        FROM movie AS m
+-        INNER JOIN imdbtitleprincipals as imdbTP ON imdbTP.tconst = m.imdb_id
+-        WHERE imdbTP.nconst IN (SELECT person_id FROM person)
+-        GROUP BY m.movie_id, imdbTP.ordering, imdbTP.nconst, imdbTP.category, imdbTP.job
++    -- NEW: one row per character ('N/A' = IMDb had no character list)
++    INSERT INTO credit_character
++        SELECT DISTINCT c.movie_id, c.ordering, imdbTP."character"
++        FROM credit AS c
++        INNER JOIN movie AS m ON m.movie_id = c.movie_id
++        INNER JOIN imdbtitleprincipals AS imdbTP
++                ON imdbTP.tconst = m.imdb_id AND imdbTP.ordering = c.ordering
++        WHERE imdbTP."character" <> 'N/A'
+         ON CONFLICT DO NOTHING;
+ """
+ 
+@@ -254,10 +116,10 @@
+             print("Connected to database")
+             cursor.execute(table_create)
+             cursor.execute(insert_into_tables)
+-            #cursor.execute(quickTest)
+-            cursor.execute("select COUNT(*) from credit;")
+-            rows = cursor.fetchall()
+-            for row in rows:
+-                print(row)
++            cursor.execute("VACUUM ANALYZE;")   # NEW: fresh statistics for the planner
++            for t in ("movie", "person", "users", "genre", "movie_genre",
++                      "rating", "tag", "credit", "credit_character"):
++                cursor.execute(f"SELECT COUNT(*) FROM {t};")
++                print(f"{t:18s} {cursor.fetchone()[0]:>12,}")
+ except psycopg.Error as e:
+-    print("Error while connecting to PostgreSQL", e)
+\ No newline at end of file
++    print("Error while connecting to PostgreSQL", e)
