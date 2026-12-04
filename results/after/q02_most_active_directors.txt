@@ -1,0 +1,52 @@
+-- q02_most_active_directors [after indexes]  median execution time over 5 runs: 2449.4 ms
+-- runs (ms): 2449.4, 2433.2, 2422.1, 2528.0, 2458.8
+
+SELECT p.person_id,
+       p.name,
+       COUNT(DISTINCT c.movie_id)                   AS movies_directed,
+       ROUND(AVG(m.imdb_avg_rating)::numeric, 2)    AS avg_imdb_rating
+FROM credit c
+JOIN person p ON p.person_id = c.person_id
+JOIN movie m  ON m.movie_id  = c.movie_id
+WHERE c.category = 'director'
+GROUP BY p.person_id, p.name
+ORDER BY movies_directed DESC, avg_imdb_rating DESC NULLS LAST
+LIMIT 20;
+
+Limit  (cost=24801.49..24801.54 rows=20 width=64) (actual time=2467.044..2467.130 rows=20 loops=1)
+  Buffers: shared hit=3700
+  ->  Sort  (cost=24801.49..24967.82 rows=66530 width=64) (actual time=2467.041..2467.085 rows=20 loops=1)
+        Sort Key: (count(DISTINCT c.movie_id)) DESC, (round(avg(m.imdb_avg_rating), 2)) DESC NULLS LAST
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=3700
+        ->  GroupAggregate  (cost=21367.91..23031.16 rows=66530 width=64) (actual time=2135.259..2417.141 rows=26641 loops=1)
+              Group Key: p.person_id
+              Buffers: shared hit=3700
+              ->  Sort  (cost=21367.91..21534.23 rows=66530 width=34) (actual time=2135.070..2215.368 rows=66237 loops=1)
+                    Sort Key: p.person_id, c.movie_id
+                    Sort Method: quicksort  Memory: 7237kB
+                    Buffers: shared hit=3700
+                    ->  Hash Join  (cost=13156.71..16038.28 rows=66530 width=34) (actual time=1426.048..1940.001 rows=66237 loops=1)
+                          Hash Cond: (c.movie_id = m.movie_id)
+                          Buffers: shared hit=3700
+                          ->  Hash Join  (cost=11057.10..13764.01 rows=66530 width=28) (actual time=1225.114..1543.087 rows=66237 loops=1)
+                                Hash Cond: (c.person_id = p.person_id)
+                                Buffers: shared hit=3002
+                                ->  Index Only Scan using idx_credit_category on credit c  (cost=0.43..2532.70 rows=66530 width=14) (actual time=0.029..109.059 rows=66237 loops=1)
+                                      Index Cond: (category = 'director'::text)
+                                      Heap Fetches: 0
+                                      Buffers: shared hit=330
+                                ->  Hash  (cost=6398.52..6398.52 rows=372652 width=24) (actual time=1224.517..1224.521 rows=372652 loops=1)
+                                      Buckets: 524288  Batches: 1  Memory Usage: 24729kB
+                                      Buffers: shared hit=2672
+                                      ->  Seq Scan on person p  (cost=0.00..6398.52 rows=372652 width=24) (actual time=0.010..546.237 rows=372652 loops=1)
+                                            Buffers: shared hit=2672
+                          ->  Hash  (cost=1320.94..1320.94 rows=62294 width=10) (actual time=200.891..200.895 rows=62294 loops=1)
+                                Buckets: 65536  Batches: 1  Memory Usage: 3189kB
+                                Buffers: shared hit=698
+                                ->  Seq Scan on movie m  (cost=0.00..1320.94 rows=62294 width=10) (actual time=0.009..95.015 rows=62294 loops=1)
+                                      Buffers: shared hit=698
+Planning:
+  Buffers: shared hit=33
+Planning Time: 0.552 ms
+Execution Time: 2467.310 ms

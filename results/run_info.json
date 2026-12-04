@@ -1,0 +1,29 @@
+{
+  "machine": "project-vm",
+  "os": "Linux-6.8.0-151-generic-x86_64-with-glibc2.39",
+  "started": "2026-12-04 03:57:07",
+  "server": "PostgreSQL 16.4 (Debian 16.4-1.pgdg120+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14) 12.2.0, 64-bit",
+  "row_counts": {
+    "movie": 62294,
+    "person": 372652,
+    "users": 162541,
+    "rating": 24983010,
+    "tag": 1092579,
+    "credit": 1147731
+  },
+  "settings": {
+    "shared_buffers": "512MB",
+    "work_mem": "64MB",
+    "effective_cache_size": "1536MB",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "jit": "off"
+  },
+  "params": {
+    "target_user": "1",
+    "movie_id": "1",
+    "person_name": "Christopher Nolan"
+  },
+  "runs": 5,
+  "warmup": 1
+}

@@ -1,0 +1,69 @@
+-- q03_similar_users [before indexes]  median execution time over 5 runs: 27735.2 ms
+-- runs (ms): 26260.2, 27492.8, 27735.2, 28278.7, 28697.4
+
+WITH target AS (
+    SELECT movie_id, rating
+    FROM rating
+    WHERE user_id = 1
+)
+SELECT r.user_id                                         AS similar_user,
+       COUNT(*)                                          AS common_movies,
+       ROUND(AVG(ABS(r.rating - t.rating))::numeric, 3)  AS avg_abs_diff
+FROM rating r
+JOIN target t ON t.movie_id = r.movie_id
+WHERE r.user_id <> 1
+GROUP BY r.user_id
+HAVING COUNT(*) >= 20
+ORDER BY avg_abs_diff ASC, common_movies DESC
+LIMIT 10;
+
+Limit  (cost=373338.46..373338.48 rows=10 width=44) (actual time=25952.395..25952.606 rows=10 loops=1)
+  Buffers: shared hit=1475 read=157687
+  I/O Timings: shared read=850.530
+  ->  Sort  (cost=373338.46..373364.33 rows=10348 width=44) (actual time=25952.391..25952.582 rows=10 loops=1)
+        Sort Key: (round(avg(abs((r.rating - rating.rating))), 3)), (count(*)) DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=1475 read=157687
+        I/O Timings: shared read=850.530
+        ->  Finalize GroupAggregate  (cost=364758.33..373114.84 rows=10348 width=44) (actual time=25279.609..25947.945 rows=2328 loops=1)
+              Group Key: r.user_id
+              Filter: (count(*) >= 20)
+              Rows Removed by Filter: 126859
+              Buffers: shared hit=1475 read=157687
+              I/O Timings: shared read=850.530
+              ->  Gather Merge  (cost=364758.33..372002.43 rows=62088 width=44) (actual time=25278.716..25593.373 rows=129976 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=1475 read=157687
+                    I/O Timings: shared read=850.530
+                    ->  Sort  (cost=363758.30..363835.91 rows=31044 width=44) (actual time=25268.799..25323.628 rows=43325 loops=3)
+                          Sort Key: r.user_id
+                          Sort Method: quicksort  Memory: 6060kB
+                          Buffers: shared hit=1475 read=157687
+                          I/O Timings: shared read=850.530
+                          Worker 0:  Sort Method: quicksort  Memory: 5807kB
+                          Worker 1:  Sort Method: quicksort  Memory: 6300kB
+                          ->  Partial HashAggregate  (cost=361054.06..361442.11 rows=31044 width=44) (actual time=25099.233..25197.171 rows=43325 loops=3)
+                                Group Key: r.user_id
+                                Batches: 1  Memory Usage: 22033kB
+                                Buffers: shared hit=1461 read=157687
+                                I/O Timings: shared read=850.530
+                                Worker 0:  Batches: 1  Memory Usage: 17937kB
+                                Worker 1:  Batches: 1  Memory Usage: 22033kB
+                                ->  Hash Join  (cost=1410.71..318037.72 rows=3441307 width=14) (actual time=0.818..24580.164 rows=200373 loops=3)
+                                      Hash Cond: (r.movie_id = rating.movie_id)
+                                      Buffers: shared hit=1461 read=157687
+                                      I/O Timings: shared read=850.530
+                                      ->  Parallel Seq Scan on rating r  (cost=0.00..289248.29 rows=10409297 width=13) (actual time=0.037..12388.639 rows=8327647 loops=3)
+                                            Filter: (user_id <> 1)
+                                            Rows Removed by Filter: 23
+                                            Buffers: shared hit=1441 read=157687
+                                            I/O Timings: shared read=850.530
+                                      ->  Hash  (cost=1400.91..1400.91 rows=784 width=9) (actual time=0.595..0.599 rows=70 loops=3)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                                            Buffers: shared hit=14
+                                            ->  Index Scan using rating_pkey on rating  (cost=0.44..1400.91 rows=784 width=9) (actual time=0.307..0.447 rows=70 loops=3)
+                                                  Index Cond: (user_id = 1)
+                                                  Buffers: shared hit=14
+Planning Time: 0.612 ms
+Execution Time: 25952.953 ms

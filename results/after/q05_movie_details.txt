@@ -1,0 +1,77 @@
+-- q05_movie_details [after indexes]  median execution time over 5 runs: 334.5 ms
+-- runs (ms): 334.9, 334.2, 339.2, 334.5, 331.7
+
+SELECT m.title,
+       m.release_year,
+       m.runtime_minutes,
+       (SELECT STRING_AGG(g.genre_name, ', ' ORDER BY g.genre_name)
+        FROM movie_genre mg
+        JOIN genre g ON g.genre_id = mg.genre_id
+        WHERE mg.movie_id = m.movie_id)                        AS genres,
+       (SELECT ROUND(AVG(r.rating)::numeric, 2)
+        FROM rating r WHERE r.movie_id = m.movie_id)           AS movielens_avg_rating,
+       (SELECT COUNT(*)
+        FROM rating r WHERE r.movie_id = m.movie_id)           AS movielens_num_ratings,
+       m.imdb_avg_rating,
+       m.imdb_num_votes,
+       (SELECT STRING_AGG(p.name, ', ' ORDER BY c.ordering)
+        FROM credit c
+        JOIN person p ON p.person_id = c.person_id
+        WHERE c.movie_id = m.movie_id
+          AND c.category IN ('actor', 'actress')
+          AND c.ordering <= 10)                                AS top_billed_cast
+FROM movie m
+WHERE m.movie_id = 1;
+
+Index Scan using movie_pkey on movie m  (cost=0.29..367.33 rows=1 width=139) (actual time=330.928..330.960 rows=1 loops=1)
+  Index Cond: (movie_id = 1)
+  Buffers: shared hit=516
+  SubPlan 1
+    ->  Aggregate  (cost=5.63..5.64 rows=1 width=32) (actual time=0.129..0.154 rows=1 loops=1)
+          Buffers: shared hit=4
+          ->  Sort  (cost=5.61..5.62 rows=2 width=7) (actual time=0.111..0.127 rows=5 loops=1)
+                Sort Key: g.genre_name
+                Sort Method: quicksort  Memory: 25kB
+                Buffers: shared hit=4
+                ->  Hash Join  (cost=4.35..5.60 rows=2 width=7) (actual time=0.047..0.105 rows=5 loops=1)
+                      Hash Cond: (g.genre_id = mg.genre_id)
+                      Buffers: shared hit=4
+                      ->  Seq Scan on genre g  (cost=0.00..1.19 rows=19 width=11) (actual time=0.005..0.029 rows=19 loops=1)
+                            Buffers: shared hit=1
+                      ->  Hash  (cost=4.33..4.33 rows=2 width=4) (actual time=0.028..0.031 rows=5 loops=1)
+                            Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                            Buffers: shared hit=3
+                            ->  Index Only Scan using movie_genre_pkey on movie_genre mg  (cost=0.29..4.33 rows=2 width=4) (actual time=0.007..0.016 rows=5 loops=1)
+                                  Index Cond: (movie_id = m.movie_id)
+                                  Heap Fetches: 0
+                                  Buffers: shared hit=3
+  SubPlan 2
+    ->  Aggregate  (cost=133.55..133.56 rows=1 width=32) (actual time=174.323..174.327 rows=1 loops=1)
+          Buffers: shared hit=228
+          ->  Index Only Scan using idx_rating_movie on rating r  (cost=0.56..124.42 rows=3649 width=5) (actual time=0.026..88.255 rows=57309 loops=1)
+                Index Cond: (movie_id = m.movie_id)
+                Heap Fetches: 0
+                Buffers: shared hit=228
+  SubPlan 3
+    ->  Aggregate  (cost=133.54..133.55 rows=1 width=8) (actual time=156.235..156.239 rows=1 loops=1)
+          Buffers: shared hit=228
+          ->  Index Only Scan using idx_rating_movie on rating r_1  (cost=0.56..124.42 rows=3649 width=0) (actual time=0.020..87.593 rows=57309 loops=1)
+                Index Cond: (movie_id = m.movie_id)
+                Heap Fetches: 0
+                Buffers: shared hit=228
+  SubPlan 4
+    ->  Aggregate  (cost=86.27..86.28 rows=1 width=32) (actual time=0.195..0.203 rows=1 loops=1)
+          Buffers: shared hit=53
+          ->  Nested Loop  (cost=0.85..86.25 rows=5 width=18) (actual time=0.029..0.180 rows=10 loops=1)
+                Buffers: shared hit=53
+                ->  Index Scan using credit_pkey on credit c  (cost=0.43..44.05 rows=5 width=14) (actual time=0.013..0.044 rows=10 loops=1)
+                      Index Cond: ((movie_id = m.movie_id) AND (ordering <= 10))
+                      Filter: (category = ANY ('{actor,actress}'::text[]))
+                      Buffers: shared hit=13
+                ->  Index Scan using person_pkey on person p  (cost=0.42..8.44 rows=1 width=24) (actual time=0.008..0.008 rows=1 loops=10)
+                      Index Cond: (person_id = c.person_id)
+                      Buffers: shared hit=40
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.456 ms
+Execution Time: 331.018 ms

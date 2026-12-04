@@ -1,0 +1,46 @@
+-- q03_similar_users [after indexes]  median execution time over 5 runs: 4229.2 ms
+-- runs (ms): 4230.5, 4214.3, 4229.2, 4200.7, 4234.4
+
+WITH target AS (
+    SELECT movie_id, rating
+    FROM rating
+    WHERE user_id = 1
+)
+SELECT r.user_id                                         AS similar_user,
+       COUNT(*)                                          AS common_movies,
+       ROUND(AVG(ABS(r.rating - t.rating))::numeric, 3)  AS avg_abs_diff
+FROM rating r
+JOIN target t ON t.movie_id = r.movie_id
+WHERE r.user_id <> 1
+GROUP BY r.user_id
+HAVING COUNT(*) >= 20
+ORDER BY avg_abs_diff ASC, common_movies DESC
+LIMIT 10;
+
+Limit  (cost=237831.87..237831.90 rows=10 width=44) (actual time=4300.553..4300.596 rows=10 loops=1)
+  Buffers: shared hit=2938
+  ->  Sort  (cost=237831.87..237858.03 rows=10464 width=44) (actual time=4300.530..4300.551 rows=10 loops=1)
+        Sort Key: (round(avg(abs((r.rating - rating.rating))), 3)), (count(*)) DESC
+        Sort Method: top-N heapsort  Memory: 26kB
+        Buffers: shared hit=2938
+        ->  HashAggregate  (cost=237108.72..237605.75 rows=10464 width=44) (actual time=4194.603..4295.921 rows=2328 loops=1)
+              Group Key: r.user_id
+              Filter: (count(*) >= 20)
+              Batches: 1  Memory Usage: 59409kB
+              Rows Removed by Filter: 126859
+              Buffers: shared hit=2938
+              ->  Nested Loop  (cost=1.00..130843.79 rows=8501195 width=14) (actual time=0.041..2461.899 rows=601120 loops=1)
+                    Buffers: shared hit=2938
+                    ->  Index Scan using rating_pkey on rating  (cost=0.44..1388.54 rows=777 width=9) (actual time=0.019..0.227 rows=70 loops=1)
+                          Index Cond: (user_id = 1)
+                          Buffers: shared hit=4
+                    ->  Index Only Scan using idx_rating_movie on rating r  (cost=0.56..130.12 rows=3649 width=13) (actual time=0.013..15.255 rows=8587 loops=70)
+                          Index Cond: (movie_id = rating.movie_id)
+                          Filter: (user_id <> 1)
+                          Rows Removed by Filter: 1
+                          Heap Fetches: 0
+                          Buffers: shared hit=2934
+Planning:
+  Buffers: shared hit=20
+Planning Time: 0.495 ms
+Execution Time: 4305.009 ms

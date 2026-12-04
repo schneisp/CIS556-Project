@@ -1,0 +1,25 @@
+-- q04a_rating_trend_by_year [after indexes]  median execution time over 5 runs: 100959.1 ms
+-- runs (ms): 101675.8, 100959.1, 99304.7, 104359.3, 96236.1
+
+SELECT EXTRACT(YEAR FROM rated_at)::int      AS rating_year,
+       COUNT(*)                              AS num_ratings,
+       ROUND(AVG(rating)::numeric, 3)        AS avg_rating
+FROM rating
+GROUP BY 1
+ORDER BY 1;
+
+Sort  (cost=3299459.25..3312675.16 rows=5286364 width=44) (actual time=95299.958..95299.991 rows=25 loops=1)
+  Sort Key: ((EXTRACT(year FROM rated_at))::integer)
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=1633 read=157495
+  I/O Timings: shared read=867.550
+  ->  HashAggregate  (cost=2196811.77..2546514.59 rows=5286364 width=44) (actual time=95297.926..95299.902 rows=25 loops=1)
+        Group Key: (EXTRACT(year FROM rated_at))::integer
+        Planned Partitions: 16  Batches: 1  Memory Usage: 12321kB
+        Buffers: shared hit=1633 read=157495
+        I/O Timings: shared read=867.550
+        ->  Seq Scan on rating  (cost=0.00..533874.44 rows=24983096 width=9) (actual time=0.017..51442.283 rows=24983010 loops=1)
+              Buffers: shared hit=1633 read=157495
+              I/O Timings: shared read=867.550
+Planning Time: 0.319 ms
+Execution Time: 95301.107 ms

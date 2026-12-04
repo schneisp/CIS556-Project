@@ -1,0 +1,67 @@
+-- q07_movielens_vs_imdb [before indexes]  median execution time over 5 runs: 27954.2 ms
+-- runs (ms): 27954.2, 29104.3, 27865.0, 27898.9, 28396.7
+
+WITH ml AS (
+    SELECT movie_id,
+           AVG(rating) * 2 AS ml_avg_10,
+           COUNT(*)        AS ml_num_ratings
+    FROM rating
+    GROUP BY movie_id
+    HAVING COUNT(*) >= 1000
+)
+SELECT m.title,
+       m.release_year,
+       ROUND(ml.ml_avg_10::numeric, 2)                              AS movielens_avg_10pt,
+       m.imdb_avg_rating,
+       ROUND((ml.ml_avg_10 - m.imdb_avg_rating)::numeric, 2)        AS difference
+FROM ml
+JOIN movie m ON m.movie_id = ml.movie_id
+WHERE m.imdb_avg_rating IS NOT NULL
+ORDER BY ABS(ml.ml_avg_10 - m.imdb_avg_rating) DESC
+LIMIT 20;
+
+Limit  (cost=349160.57..349160.62 rows=20 width=123) (actual time=29624.420..29624.597 rows=20 loops=1)
+  Buffers: shared hit=11966 read=158552
+  I/O Timings: shared read=899.046
+  ->  Sort  (cost=349160.57..349166.17 rows=2242 width=123) (actual time=29624.416..29624.550 rows=20 loops=1)
+        Sort Key: (abs((((avg(rating.rating) * '2'::numeric)) - m.imdb_avg_rating))) DESC
+        Sort Method: top-N heapsort  Memory: 28kB
+        Buffers: shared hit=11966 read=158552
+        I/O Timings: shared read=899.046
+        ->  Nested Loop  (cost=342808.83..349100.91 rows=2242 width=123) (actual time=28824.616..29615.617 rows=3792 loops=1)
+              Buffers: shared hit=11966 read=158552
+              I/O Timings: shared read=899.046
+              ->  Finalize GroupAggregate  (cost=342808.54..344620.42 rows=2244 width=44) (actual time=28824.548..29566.581 rows=3792 loops=1)
+                    Group Key: rating.movie_id
+                    Filter: (count(*) >= 1000)
+                    Rows Removed by Filter: 55129
+                    Buffers: shared hit=590 read=158552
+                    I/O Timings: shared read=899.046
+                    ->  Gather Merge  (cost=342808.54..344379.22 rows=13462 width=44) (actual time=28824.503..29186.744 rows=137534 loops=1)
+                          Workers Planned: 2
+                          Workers Launched: 2
+                          Buffers: shared hit=590 read=158552
+                          I/O Timings: shared read=899.046
+                          ->  Sort  (cost=341808.52..341825.35 rows=6731 width=44) (actual time=28809.426..28871.132 rows=45845 loops=3)
+                                Sort Key: rating.movie_id
+                                Sort Method: quicksort  Memory: 6244kB
+                                Buffers: shared hit=590 read=158552
+                                I/O Timings: shared read=899.046
+                                Worker 0:  Sort Method: quicksort  Memory: 6145kB
+                                Worker 1:  Sort Method: quicksort  Memory: 6189kB
+                                ->  Partial HashAggregate  (cost=341296.41..341380.54 rows=6731 width=44) (actual time=28613.946..28728.639 rows=45845 loops=3)
+                                      Group Key: rating.movie_id
+                                      Batches: 1  Memory Usage: 22033kB
+                                      Buffers: shared hit=576 read=158552
+                                      I/O Timings: shared read=899.046
+                                      Worker 0:  Batches: 1  Memory Usage: 22033kB
+                                      Worker 1:  Batches: 1  Memory Usage: 22033kB
+                                      ->  Parallel Seq Scan on rating  (cost=0.00..263224.23 rows=10409623 width=9) (actual time=0.046..11463.972 rows=8327670 loops=3)
+                                            Buffers: shared hit=576 read=158552
+                                            I/O Timings: shared read=899.046
+              ->  Index Scan using movie_pkey on movie m  (cost=0.29..1.97 rows=1 width=31) (actual time=0.006..0.006 rows=1 loops=3792)
+                    Index Cond: (movie_id = rating.movie_id)
+                    Filter: (imdb_avg_rating IS NOT NULL)
+                    Buffers: shared hit=11376
+Planning Time: 0.573 ms
+Execution Time: 29624.752 ms

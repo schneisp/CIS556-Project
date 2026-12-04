@@ -1,0 +1,111 @@
+-- q01_top_rated_per_genre [before indexes]  median execution time over 5 runs: 31869.0 ms
+-- runs (ms): 33520.1, 31869.0, 31979.4, 29007.9, 30188.6
+
+WITH movie_stats AS (
+    SELECT movie_id,
+           AVG(rating) AS avg_rating,
+           COUNT(*)    AS num_ratings
+    FROM rating
+    GROUP BY movie_id
+    HAVING COUNT(*) >= 100
+),
+ranked AS (
+    SELECT g.genre_name,
+           m.title,
+           m.release_year,
+           s.avg_rating,
+           s.num_ratings,
+           ROW_NUMBER() OVER (
+               PARTITION BY g.genre_id
+               ORDER BY s.avg_rating DESC, s.num_ratings DESC
+           ) AS rn
+    FROM movie_stats s
+    JOIN movie m        ON m.movie_id  = s.movie_id
+    JOIN movie_genre mg ON mg.movie_id = m.movie_id
+    JOIN genre g        ON g.genre_id  = mg.genre_id
+)
+SELECT genre_name,
+       rn AS rank_in_genre,
+       title,
+       release_year,
+       ROUND(avg_rating::numeric, 2) AS avg_rating,
+       num_ratings
+FROM ranked
+WHERE rn <= 10
+ORDER BY genre_name, rn;
+
+Sort  (cost=351189.47..351199.11 rows=3856 width=76) (actual time=29612.789..29613.191 rows=190 loops=1)
+  Sort Key: ranked.genre_name, ranked.rn
+  Sort Method: quicksort  Memory: 40kB
+  Buffers: shared hit=70273 read=158360
+  I/O Timings: shared read=859.168
+  ->  Subquery Scan on ranked  (cost=343229.09..350959.79 rows=3856 width=76) (actual time=28517.949..29612.517 rows=190 loops=1)
+        Buffers: shared hit=70273 read=158360
+        I/O Timings: shared read=859.168
+        ->  WindowAgg  (cost=343229.09..350911.59 rows=3856 width=80) (actual time=28517.945..29611.982 rows=190 loops=1)
+              Run Condition: (row_number() OVER (?) <= 10)
+              Buffers: shared hit=70273 read=158360
+              I/O Timings: shared read=859.168
+              ->  Incremental Sort  (cost=343229.09..350834.47 rows=3856 width=72) (actual time=28517.936..29582.607 rows=23066 loops=1)
+                    Sort Key: g.genre_id, (avg(rating.rating)) DESC, (count(*)) DESC
+                    Presorted Key: g.genre_id
+                    Full-sort Groups: 19  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+                    Pre-sorted Groups: 19  Sort Method: quicksort  Average Memory: 327kB  Peak Memory: 583kB
+                    Buffers: shared hit=70273 read=158360
+                    I/O Timings: shared read=859.168
+                    ->  Nested Loop  (cost=342809.26..350638.11 rows=3856 width=72) (actual time=27303.672..29512.811 rows=23066 loops=1)
+                          Join Filter: (mg.genre_id = g.genre_id)
+                          Rows Removed by Join Filter: 415188
+                          Buffers: shared hit=70273 read=158360
+                          I/O Timings: shared read=859.168
+                          ->  Index Scan using genre_pkey on genre g  (cost=0.14..12.42 rows=19 width=11) (actual time=0.006..0.099 rows=19 loops=1)
+                                Buffers: shared hit=2
+                          ->  Materialize  (cost=342809.13..349536.36 rows=3856 width=65) (actual time=1436.659..1524.093 rows=23066 loops=19)
+                                Buffers: shared hit=70271 read=158360
+                                I/O Timings: shared read=859.168
+                                ->  Nested Loop  (cost=342809.13..349517.08 rows=3856 width=65) (actual time=27296.486..28422.742 rows=23066 loops=1)
+                                      Join Filter: (m.movie_id = rating.movie_id)
+                                      Buffers: shared hit=70271 read=158360
+                                      I/O Timings: shared read=859.168
+                                      ->  Merge Join  (cost=342808.84..347746.29 rows=4989 width=52) (actual time=27296.449..28225.051 rows=23066 loops=1)
+                                            Merge Cond: (mg.movie_id = rating.movie_id)
+                                            Buffers: shared hit=1073 read=158360
+                                            I/O Timings: shared read=859.168
+                                            ->  Index Only Scan using movie_genre_pkey on movie_genre mg  (cost=0.29..2785.94 rows=107043 width=8) (actual time=0.013..149.741 rows=105364 loops=1)
+                                                  Heap Fetches: 0
+                                                  Buffers: shared hit=291
+                                            ->  Finalize GroupAggregate  (cost=342808.54..344614.81 rows=2244 width=44) (actual time=27296.429..27913.230 rows=10313 loops=1)
+                                                  Group Key: rating.movie_id
+                                                  Filter: (count(*) >= 100)
+                                                  Rows Removed by Filter: 48608
+                                                  Buffers: shared hit=782 read=158360
+                                                  I/O Timings: shared read=859.168
+                                                  ->  Gather Merge  (cost=342808.54..344379.22 rows=13462 width=44) (actual time=27296.391..27594.300 rows=137343 loops=1)
+                                                        Workers Planned: 2
+                                                        Workers Launched: 2
+                                                        Buffers: shared hit=782 read=158360
+                                                        I/O Timings: shared read=859.168
+                                                        ->  Sort  (cost=341808.52..341825.35 rows=6731 width=44) (actual time=27281.675..27340.577 rows=45781 loops=3)
+                                                              Sort Key: rating.movie_id
+                                                              Sort Method: quicksort  Memory: 6023kB
+                                                              Buffers: shared hit=782 read=158360
+                                                              I/O Timings: shared read=859.168
+                                                              Worker 0:  Sort Method: quicksort  Memory: 6166kB
+                                                              Worker 1:  Sort Method: quicksort  Memory: 6370kB
+                                                              ->  Partial HashAggregate  (cost=341296.41..341380.54 rows=6731 width=44) (actual time=27105.333..27206.675 rows=45781 loops=3)
+                                                                    Group Key: rating.movie_id
+                                                                    Batches: 1  Memory Usage: 22033kB
+                                                                    Buffers: shared hit=768 read=158360
+                                                                    I/O Timings: shared read=859.168
+                                                                    Worker 0:  Batches: 1  Memory Usage: 22033kB
+                                                                    Worker 1:  Batches: 1  Memory Usage: 22033kB
+                                                                    ->  Parallel Seq Scan on rating  (cost=0.00..263224.23 rows=10409623 width=9) (actual time=0.042..10977.520 rows=8327670 loops=3)
+                                                                          Buffers: shared hit=768 read=158360
+                                                                          I/O Timings: shared read=859.168
+                                      ->  Index Scan using movie_pkey on movie m  (cost=0.29..0.34 rows=1 width=25) (actual time=0.004..0.004 rows=1 loops=23066)
+                                            Index Cond: (movie_id = mg.movie_id)
+                                            Buffers: shared hit=69198
+Planning:
+  Buffers: shared hit=16
+Planning Time: 1.045 ms
+Execution Time: 29613.840 ms

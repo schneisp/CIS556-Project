@@ -1,0 +1,58 @@
+-- q02_most_active_directors [before indexes]  median execution time over 5 runs: 1312.6 ms
+-- runs (ms): 1315.9, 1312.6, 1302.6, 1290.9, 1314.0
+
+SELECT p.person_id,
+       p.name,
+       COUNT(DISTINCT c.movie_id)                   AS movies_directed,
+       ROUND(AVG(m.imdb_avg_rating)::numeric, 2)    AS avg_imdb_rating
+FROM credit c
+JOIN person p ON p.person_id = c.person_id
+JOIN movie m  ON m.movie_id  = c.movie_id
+WHERE c.category = 'director'
+GROUP BY p.person_id, p.name
+ORDER BY movies_directed DESC, avg_imdb_rating DESC NULLS LAST
+LIMIT 20;
+
+Limit  (cost=38170.71..38170.76 rows=20 width=64) (actual time=1295.394..1301.248 rows=20 loops=1)
+  Buffers: shared hit=13534
+  ->  Sort  (cost=38170.71..38333.69 rows=65191 width=64) (actual time=1295.391..1301.206 rows=20 loops=1)
+        Sort Key: (count(DISTINCT c.movie_id)) DESC, (round(avg(m.imdb_avg_rating), 2)) DESC NULLS LAST
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=13534
+        ->  GroupAggregate  (cost=27376.64..36436.00 rows=65191 width=64) (actual time=896.080..1256.385 rows=26641 loops=1)
+              Group Key: p.person_id
+              Buffers: shared hit=13534
+              ->  Gather Merge  (cost=27376.64..34969.20 rows=65191 width=34) (actual time=895.876..1075.820 rows=66237 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=13534
+                    ->  Sort  (cost=26376.61..26444.52 rows=27163 width=34) (actual time=891.159..917.740 rows=22079 loops=3)
+                          Sort Key: p.person_id, c.movie_id
+                          Sort Method: quicksort  Memory: 2225kB
+                          Buffers: shared hit=13534
+                          Worker 0:  Sort Method: quicksort  Memory: 2129kB
+                          Worker 1:  Sort Method: quicksort  Memory: 2115kB
+                          ->  Hash Join  (cost=9703.77..24376.14 rows=27163 width=34) (actual time=593.037..810.502 rows=22079 loops=3)
+                                Hash Cond: (c.movie_id = m.movie_id)
+                                Buffers: shared hit=13446
+                                ->  Parallel Hash Join  (cost=7604.16..22205.23 rows=27163 width=28) (actual time=404.242..556.562 rows=22079 loops=3)
+                                      Hash Cond: (c.person_id = p.person_id)
+                                      Buffers: shared hit=11258
+                                      ->  Parallel Seq Scan on credit c  (cost=0.00..14529.77 rows=27163 width=14) (actual time=0.016..79.246 rows=22079 loops=3)
+                                            Filter: (category = 'director'::text)
+                                            Rows Removed by Filter: 360498
+                                            Buffers: shared hit=8552
+                                      ->  Parallel Hash  (cost=4864.07..4864.07 rows=219207 width=24) (actual time=402.989..402.993 rows=124217 loops=3)
+                                            Buckets: 524288  Batches: 1  Memory Usage: 26016kB
+                                            Buffers: shared hit=2672
+                                            ->  Parallel Seq Scan on person p  (cost=0.00..4864.07 rows=219207 width=24) (actual time=0.010..176.701 rows=124217 loops=3)
+                                                  Buffers: shared hit=2672
+                                ->  Hash  (cost=1320.94..1320.94 rows=62294 width=10) (actual time=188.411..188.414 rows=62294 loops=3)
+                                      Buckets: 65536  Batches: 1  Memory Usage: 3189kB
+                                      Buffers: shared hit=2094
+                                      ->  Seq Scan on movie m  (cost=0.00..1320.94 rows=62294 width=10) (actual time=0.024..90.679 rows=62294 loops=3)
+                                            Buffers: shared hit=2094
+Planning:
+  Buffers: shared hit=25
+Planning Time: 0.495 ms
+Execution Time: 1301.330 ms

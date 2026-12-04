@@ -1,0 +1,81 @@
+phase,query,run,planning_ms,execution_ms,rating_access
+before,q01_top_rated_per_genre,1,2.702,33520.065,Seq Scan
+before,q01_top_rated_per_genre,2,1.113,31869.034,Seq Scan
+before,q01_top_rated_per_genre,3,1.001,31979.367,Seq Scan
+before,q01_top_rated_per_genre,4,0.929,29007.902,Seq Scan
+before,q01_top_rated_per_genre,5,0.750,30188.551,Seq Scan
+before,q02_most_active_directors,1,0.518,1315.865,-
+before,q02_most_active_directors,2,0.526,1312.578,-
+before,q02_most_active_directors,3,0.489,1302.600,-
+before,q02_most_active_directors,4,0.499,1290.854,-
+before,q02_most_active_directors,5,0.476,1314.049,-
+before,q03_similar_users,1,0.575,26260.219,Seq Scan + Index Scan using rating_pkey
+before,q03_similar_users,2,0.404,27492.814,Seq Scan + Index Scan using rating_pkey
+before,q03_similar_users,3,0.751,27735.204,Seq Scan + Index Scan using rating_pkey
+before,q03_similar_users,4,0.332,28278.726,Seq Scan + Index Scan using rating_pkey
+before,q03_similar_users,5,0.305,28697.398,Seq Scan + Index Scan using rating_pkey
+before,q04a_rating_trend_by_year,1,0.326,34370.158,Seq Scan
+before,q04a_rating_trend_by_year,2,0.383,33791.197,Seq Scan
+before,q04a_rating_trend_by_year,3,0.121,34856.723,Seq Scan
+before,q04a_rating_trend_by_year,4,0.316,35505.685,Seq Scan
+before,q04a_rating_trend_by_year,5,0.124,37936.631,Seq Scan
+before,q04b_rating_trend_by_decade,1,0.470,53215.983,Seq Scan
+before,q04b_rating_trend_by_decade,2,0.551,53511.664,Seq Scan
+before,q04b_rating_trend_by_decade,3,0.504,51835.186,Seq Scan
+before,q04b_rating_trend_by_decade,4,0.431,53110.511,Seq Scan
+before,q04b_rating_trend_by_decade,5,0.526,51843.559,Seq Scan
+before,q05_movie_details,1,0.709,3769.243,Seq Scan + Index Only Scan using rating_pkey
+before,q05_movie_details,2,0.597,3682.658,Seq Scan + Index Only Scan using rating_pkey
+before,q05_movie_details,3,0.646,3669.991,Seq Scan + Index Only Scan using rating_pkey
+before,q05_movie_details,4,0.614,3774.186,Seq Scan + Index Only Scan using rating_pkey
+before,q05_movie_details,5,0.752,3723.432,Seq Scan + Index Only Scan using rating_pkey
+before,q06_person_filmography,1,0.548,1178.214,-
+before,q06_person_filmography,2,0.462,1168.517,-
+before,q06_person_filmography,3,0.514,1176.884,-
+before,q06_person_filmography,4,0.480,1146.991,-
+before,q06_person_filmography,5,0.474,1127.702,-
+before,q07_movielens_vs_imdb,1,0.498,27954.230,Seq Scan
+before,q07_movielens_vs_imdb,2,0.270,29104.318,Seq Scan
+before,q07_movielens_vs_imdb,3,0.505,27865.021,Seq Scan
+before,q07_movielens_vs_imdb,4,0.268,27898.898,Seq Scan
+before,q07_movielens_vs_imdb,5,0.252,28396.682,Seq Scan
+after,q01_top_rated_per_genre,1,2.369,33072.103,Seq Scan
+after,q01_top_rated_per_genre,2,0.971,31886.604,Seq Scan
+after,q01_top_rated_per_genre,3,0.990,29455.219,Seq Scan
+after,q01_top_rated_per_genre,4,0.694,29149.673,Seq Scan
+after,q01_top_rated_per_genre,5,0.640,30111.593,Seq Scan
+after,q02_most_active_directors,1,0.653,2449.416,-
+after,q02_most_active_directors,2,0.892,2433.213,-
+after,q02_most_active_directors,3,0.606,2422.125,-
+after,q02_most_active_directors,4,0.586,2527.961,-
+after,q02_most_active_directors,5,0.576,2458.845,-
+after,q03_similar_users,1,0.385,4230.547,Index Scan using rating_pkey + Index Only Scan using idx_rating_movie
+after,q03_similar_users,2,0.415,4214.332,Index Scan using rating_pkey + Index Only Scan using idx_rating_movie
+after,q03_similar_users,3,0.407,4229.169,Index Scan using rating_pkey + Index Only Scan using idx_rating_movie
+after,q03_similar_users,4,0.415,4200.729,Index Scan using rating_pkey + Index Only Scan using idx_rating_movie
+after,q03_similar_users,5,0.511,4234.350,Index Scan using rating_pkey + Index Only Scan using idx_rating_movie
+after,q04a_rating_trend_by_year,1,1.088,101675.848,Seq Scan
+after,q04a_rating_trend_by_year,2,0.313,100959.125,Seq Scan
+after,q04a_rating_trend_by_year,3,0.433,99304.675,Seq Scan
+after,q04a_rating_trend_by_year,4,0.359,104359.254,Seq Scan
+after,q04a_rating_trend_by_year,5,0.390,96236.143,Seq Scan
+after,q04b_rating_trend_by_decade,1,0.622,56079.853,Seq Scan
+after,q04b_rating_trend_by_decade,2,0.567,58034.348,Seq Scan
+after,q04b_rating_trend_by_decade,3,0.501,53746.791,Seq Scan
+after,q04b_rating_trend_by_decade,4,0.612,52010.991,Seq Scan
+after,q04b_rating_trend_by_decade,5,0.552,51101.976,Seq Scan
+after,q05_movie_details,1,0.686,334.924,Index Only Scan using idx_rating_movie
+after,q05_movie_details,2,0.422,334.222,Index Only Scan using idx_rating_movie
+after,q05_movie_details,3,0.424,339.165,Index Only Scan using idx_rating_movie
+after,q05_movie_details,4,0.497,334.501,Index Only Scan using idx_rating_movie
+after,q05_movie_details,5,0.427,331.660,Index Only Scan using idx_rating_movie
+after,q06_person_filmography,1,0.348,1.099,-
+after,q06_person_filmography,2,0.392,1.208,-
+after,q06_person_filmography,3,0.328,1.094,-
+after,q06_person_filmography,4,0.326,1.103,-
+after,q06_person_filmography,5,0.416,1.168,-
+after,q07_movielens_vs_imdb,1,0.285,29037.260,Seq Scan
+after,q07_movielens_vs_imdb,2,0.511,29440.059,Seq Scan
+after,q07_movielens_vs_imdb,3,0.281,29391.840,Seq Scan
+after,q07_movielens_vs_imdb,4,0.484,27944.777,Seq Scan
+after,q07_movielens_vs_imdb,5,0.282,30352.491,Seq Scan

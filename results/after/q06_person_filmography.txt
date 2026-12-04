@@ -1,0 +1,48 @@
+-- q06_person_filmography [after indexes]  median execution time over 5 runs: 1.1 ms
+-- runs (ms): 1.1, 1.2, 1.1, 1.1, 1.2
+
+SELECT m.release_year,
+       m.title,
+       c.category,
+       (SELECT STRING_AGG(cc.character_name, ', ' ORDER BY cc.character_name)
+        FROM credit_character cc
+        WHERE cc.movie_id = c.movie_id
+          AND cc.ordering = c.ordering)         AS characters
+FROM person p
+JOIN credit c ON c.person_id = p.person_id
+JOIN movie m  ON m.movie_id  = c.movie_id
+WHERE p.name = 'Christopher Nolan'
+ORDER BY m.release_year, m.title;
+
+Sort  (cost=74.22..74.23 rows=3 width=61) (actual time=0.984..1.037 rows=32 loops=1)
+  Sort Key: m.release_year, m.title
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=232
+  ->  Nested Loop  (cost=5.23..74.19 rows=3 width=61) (actual time=0.065..0.940 rows=32 loops=1)
+        Buffers: shared hit=232
+        ->  Nested Loop  (cost=4.94..59.88 rows=3 width=16) (actual time=0.040..0.245 rows=32 loops=1)
+              Buffers: shared hit=39
+              ->  Index Scan using idx_person_name on person p  (cost=0.42..8.44 rows=1 width=10) (actual time=0.013..0.016 rows=1 loops=1)
+                    Index Cond: (name = 'Christopher Nolan'::text)
+                    Buffers: shared hit=4
+              ->  Bitmap Heap Scan on credit c  (cost=4.52..51.32 rows=12 width=26) (actual time=0.019..0.124 rows=32 loops=1)
+                    Recheck Cond: (p.person_id = person_id)
+                    Heap Blocks: exact=32
+                    Buffers: shared hit=35
+                    ->  Bitmap Index Scan on idx_credit_person  (cost=0.00..4.52 rows=12 width=0) (actual time=0.011..0.012 rows=32 loops=1)
+                          Index Cond: (person_id = p.person_id)
+                          Buffers: shared hit=3
+        ->  Index Scan using movie_pkey on movie m  (cost=0.29..0.31 rows=1 width=25) (actual time=0.004..0.004 rows=1 loops=32)
+              Index Cond: (movie_id = c.movie_id)
+              Buffers: shared hit=96
+        SubPlan 1
+          ->  Aggregate  (cost=4.45..4.46 rows=1 width=32) (actual time=0.008..0.009 rows=1 loops=32)
+                Buffers: shared hit=97
+                ->  Index Only Scan using credit_character_pkey on credit_character cc  (cost=0.42..4.44 rows=1 width=11) (actual time=0.004..0.004 rows=0 loops=32)
+                      Index Cond: ((movie_id = c.movie_id) AND (ordering = c.ordering))
+                      Heap Fetches: 0
+                      Buffers: shared hit=97
+Planning:
+  Buffers: shared hit=30
+Planning Time: 0.340 ms
+Execution Time: 1.109 ms

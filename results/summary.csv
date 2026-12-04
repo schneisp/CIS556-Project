@@ -1,0 +1,9 @@
+query,before_ms,after_ms,speedup,before_rating_access,after_rating_access
+q01_top_rated_per_genre,31869.0,30111.6,1.1x,Seq Scan,Seq Scan
+q02_most_active_directors,1312.6,2449.4,0.5x,-,-
+q03_similar_users,27735.2,4229.2,6.6x,Seq Scan + Index Scan using rating_pkey,Index Scan using rating_pkey + Index Only Scan using idx_rating_movie
+q04a_rating_trend_by_year,34856.7,100959.1,0.3x,Seq Scan,Seq Scan
+q04b_rating_trend_by_decade,53110.5,53746.8,1.0x,Seq Scan,Seq Scan
+q05_movie_details,3723.4,334.5,11.1x,Seq Scan + Index Only Scan using rating_pkey,Index Only Scan using idx_rating_movie
+q06_person_filmography,1168.5,1.1,1059.4x,-,-
+q07_movielens_vs_imdb,27954.2,29391.8,1.0x,Seq Scan,Seq Scan

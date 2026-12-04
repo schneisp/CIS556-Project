@@ -1,0 +1,38 @@
+-- q04a_rating_trend_by_year [before indexes]  median execution time over 5 runs: 34856.7 ms
+-- runs (ms): 34370.2, 33791.2, 34856.7, 35505.7, 37936.6
+
+SELECT EXTRACT(YEAR FROM rated_at)::int      AS rating_year,
+       COUNT(*)                              AS num_ratings,
+       ROUND(AVG(rating)::numeric, 3)        AS avg_rating
+FROM rating
+GROUP BY 1
+ORDER BY 1;
+
+Finalize GroupAggregate  (cost=1820126.53..3041709.05 rows=4468938 width=44) (actual time=35318.649..35323.776 rows=25 loops=1)
+  Group Key: ((EXTRACT(year FROM rated_at))::integer)
+  Buffers: shared hit=2127 read=157015
+  I/O Timings: shared read=893.026
+  ->  Gather Merge  (cost=1820126.53..2862951.53 rows=8937876 width=44) (actual time=35318.628..35323.564 rows=73 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=2127 read=157015
+        I/O Timings: shared read=893.026
+        ->  Sort  (cost=1819126.50..1830298.85 rows=4468938 width=44) (actual time=35308.407..35308.440 rows=24 loops=3)
+              Sort Key: ((EXTRACT(year FROM rated_at))::integer)
+              Sort Method: quicksort  Memory: 27kB
+              Buffers: shared hit=2127 read=157015
+              I/O Timings: shared read=893.026
+              Worker 0:  Sort Method: quicksort  Memory: 27kB
+              Worker 1:  Sort Method: quicksort  Memory: 27kB
+              ->  Partial HashAggregate  (cost=1008162.88..1188025.77 rows=4468938 width=44) (actual time=35306.141..35308.306 rows=24 loops=3)
+                    Group Key: (EXTRACT(year FROM rated_at))::integer
+                    Planned Partitions: 16  Batches: 1  Memory Usage: 12321kB
+                    Buffers: shared hit=2113 read=157015
+                    I/O Timings: shared read=893.026
+                    Worker 0:  Batches: 1  Memory Usage: 12321kB
+                    Worker 1:  Batches: 1  Memory Usage: 12321kB
+                    ->  Parallel Seq Scan on rating  (cost=0.00..315272.35 rows=10409623 width=9) (actual time=0.052..19183.941 rows=8327670 loops=3)
+                          Buffers: shared hit=2113 read=157015
+                          I/O Timings: shared read=893.026
+Planning Time: 0.333 ms
+Execution Time: 35325.444 ms

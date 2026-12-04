@@ -1,0 +1,52 @@
+-- q06_person_filmography [before indexes]  median execution time over 5 runs: 1168.5 ms
+-- runs (ms): 1178.2, 1168.5, 1176.9, 1147.0, 1127.7
+
+SELECT m.release_year,
+       m.title,
+       c.category,
+       (SELECT STRING_AGG(cc.character_name, ', ' ORDER BY cc.character_name)
+        FROM credit_character cc
+        WHERE cc.movie_id = c.movie_id
+          AND cc.ordering = c.ordering)         AS characters
+FROM person p
+JOIN credit c ON c.person_id = p.person_id
+JOIN movie m  ON m.movie_id  = c.movie_id
+WHERE p.name = 'Christopher Nolan'
+ORDER BY m.release_year, m.title;
+
+Sort  (cost=21015.67..21015.68 rows=3 width=61) (actual time=1133.546..1138.796 rows=32 loops=1)
+  Sort Key: m.release_year, m.title
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=11519
+  ->  Gather  (cost=6412.39..21015.65 rows=3 width=61) (actual time=83.642..1138.669 rows=32 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=11519
+        ->  Nested Loop  (cost=5412.39..20001.97 rows=1 width=37) (actual time=66.740..1129.379 rows=11 loops=3)
+              Buffers: shared hit=11422
+              ->  Parallel Hash Join  (cost=5412.10..20001.65 rows=1 width=16) (actual time=66.702..1129.197 rows=11 loops=3)
+                    Hash Cond: (c.person_id = p.person_id)
+                    Buffers: shared hit=11324
+                    ->  Parallel Seq Scan on credit c  (cost=0.00..13334.21 rows=478221 width=26) (actual time=0.008..504.934 rows=382577 loops=3)
+                          Buffers: shared hit=8552
+                    ->  Parallel Hash  (cost=5412.09..5412.09 rows=1 width=10) (actual time=11.864..11.867 rows=0 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 40kB
+                          Buffers: shared hit=2672
+                          ->  Parallel Seq Scan on person p  (cost=0.00..5412.09 rows=1 width=10) (actual time=9.788..11.783 rows=0 loops=3)
+                                Filter: (name = 'Christopher Nolan'::text)
+                                Rows Removed by Filter: 124217
+                                Buffers: shared hit=2672
+              ->  Index Scan using movie_pkey on movie m  (cost=0.29..0.31 rows=1 width=25) (actual time=0.010..0.010 rows=1 loops=32)
+                    Index Cond: (movie_id = c.movie_id)
+                    Buffers: shared hit=98
+        SubPlan 1
+          ->  Aggregate  (cost=4.45..4.46 rows=1 width=32) (actual time=0.010..0.011 rows=1 loops=32)
+                Buffers: shared hit=97
+                ->  Index Only Scan using credit_character_pkey on credit_character cc  (cost=0.42..4.44 rows=1 width=11) (actual time=0.005..0.006 rows=0 loops=32)
+                      Index Cond: ((movie_id = c.movie_id) AND (ordering = c.ordering))
+                      Heap Fetches: 0
+                      Buffers: shared hit=97
+Planning:
+  Buffers: shared hit=22
+Planning Time: 0.501 ms
+Execution Time: 1138.886 ms

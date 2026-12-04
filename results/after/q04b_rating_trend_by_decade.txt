@@ -1,0 +1,53 @@
+-- q04b_rating_trend_by_decade [after indexes]  median execution time over 5 runs: 53746.8 ms
+-- runs (ms): 56079.9, 58034.3, 53746.8, 52011.0, 51102.0
+
+SELECT (m.release_year / 10) * 10            AS release_decade,
+       COUNT(*)                              AS num_ratings,
+       ROUND(AVG(r.rating)::numeric, 3)      AS avg_rating
+FROM rating r
+JOIN movie m ON m.movie_id = r.movie_id
+WHERE m.release_year IS NOT NULL
+GROUP BY 1
+ORDER BY 1;
+
+Finalize GroupAggregate  (cost=423761.74..423799.19 rows=137 width=44) (actual time=50919.102..50923.261 rows=16 loops=1)
+  Group Key: (((m.release_year / 10) * 10))
+  Buffers: shared hit=4355 read=156887
+  I/O Timings: shared read=891.581
+  ->  Gather Merge  (cost=423761.74..423793.71 rows=274 width=44) (actual time=50919.070..50923.120 rows=48 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=4355 read=156887
+        I/O Timings: shared read=891.581
+        ->  Sort  (cost=422761.71..422762.06 rows=137 width=44) (actual time=50914.623..50914.658 rows=16 loops=3)
+              Sort Key: (((m.release_year / 10) * 10))
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=4355 read=156887
+              I/O Timings: shared read=891.581
+              Worker 0:  Sort Method: quicksort  Memory: 26kB
+              Worker 1:  Sort Method: quicksort  Memory: 26kB
+              ->  Partial HashAggregate  (cost=422754.45..422756.85 rows=137 width=44) (actual time=50914.528..50914.569 rows=16 loops=3)
+                    Group Key: ((m.release_year / 10) * 10)
+                    Batches: 1  Memory Usage: 40kB
+                    Buffers: shared hit=4341 read=156887
+                    I/O Timings: shared read=891.581
+                    Worker 0:  Batches: 1  Memory Usage: 40kB
+                    Worker 1:  Batches: 1  Memory Usage: 40kB
+                    ->  Hash Join  (cost=2099.52..344692.30 rows=10408287 width=9) (actual time=188.442..35195.527 rows=8327668 loops=3)
+                          Hash Cond: (r.movie_id = m.movie_id)
+                          Buffers: shared hit=4341 read=156887
+                          I/O Timings: shared read=891.581
+                          ->  Parallel Seq Scan on rating r  (cost=0.00..263224.23 rows=10409623 width=9) (actual time=0.041..11163.568 rows=8327670 loops=3)
+                                Buffers: shared hit=2241 read=156887
+                                I/O Timings: shared read=891.581
+                          ->  Hash  (cost=1320.94..1320.94 rows=62286 width=8) (actual time=188.132..188.136 rows=62289 loops=3)
+                                Buckets: 65536  Batches: 1  Memory Usage: 2946kB
+                                Buffers: shared hit=2094
+                                ->  Seq Scan on movie m  (cost=0.00..1320.94 rows=62286 width=8) (actual time=0.036..91.579 rows=62289 loops=3)
+                                      Filter: (release_year IS NOT NULL)
+                                      Rows Removed by Filter: 5
+                                      Buffers: shared hit=2094
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.580 ms
+Execution Time: 50923.369 ms
