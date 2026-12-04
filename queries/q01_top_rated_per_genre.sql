@@ -24,6 +24,7 @@ ranked AS (
     JOIN movie m        ON m.movie_id  = s.movie_id
     JOIN movie_genre mg ON mg.movie_id = m.movie_id
     JOIN genre g        ON g.genre_id  = mg.genre_id
+    WHERE g.genre_name <> '(no genres listed)'
 )
 SELECT genre_name,
        rn AS rank_in_genre,
