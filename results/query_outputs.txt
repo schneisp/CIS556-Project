@@ -1,0 +1,117 @@
+== ../queries/q01_top_rated_per_genre.sql
+ genre_name  | rank_in_genre |                                title                                 | release_year | avg_rating | num_ratings 
+-------------+---------------+----------------------------------------------------------------------+--------------+------------+-------------
+ Action      |             1 | Band of Brothers                                                     |         2001 |       4.40 |        1356
+ Action      |             2 | Seven Samurai                                                        |         1954 |       4.25 |       13367
+ Action      |             3 | Fight Club                                                           |         1999 |       4.23 |       58773
+ Action      |             4 | North by Northwest                                                   |         1959 |       4.20 |       16850
+ Action      |             5 | City of God                                                          |         2002 |       4.18 |       19894
+ Action      |             6 | Yojimbo                                                              |         1961 |       4.18 |        3996
+ Action      |             7 | The Dark Knight                                                      |         2008 |       4.17 |       41519
+ Action      |             8 | Inception                                                            |         2010 |       4.16 |       38895
+ Action      |             9 | The Matrix                                                           |         1999 |       4.15 |       72674
+ Action      |            10 | Star Wars: Episode V - The Empire Strikes Back                       |         1980 |       4.14 |       57361
+ Adventure   |             1 | Over the Garden Wall                                                 |         2014 |       4.26 |         546
+ Adventure   |             2 | Seven Samurai                                                        |         1954 |       4.25 |       13367
+ Adventure   |             3 | Spirited Away                                                        |         2001 |       4.21 |       22719
+== ../queries/q02_most_active_directors.sql
+ person_id |        name        | movies_directed | avg_imdb_rating 
+-----------+--------------------+-----------------+-----------------
+ nm0005062 | Chuck Jones        |              71 |            7.44
+ nm0002031 | Michael Curtiz     |              71 |            6.68
+ nm0000406 | John Ford          |              67 |            6.76
+ nm0001348 | Werner Herzog      |              59 |            6.88
+ nm0861703 | Richard Thorpe     |              56 |            6.24
+ nm0368871 | Henry Hathaway     |              55 |            6.53
+ nm0000033 | Alfred Hitchcock   |              54 |            6.83
+ nm0360286 | Jack Hannah        |              52 |            6.96
+ nm0909825 | Raoul Walsh        |              52 |            6.62
+ nm0235066 | Gordon Douglas     |              52 |            6.10
+ nm0000095 | Woody Allen        |              51 |            6.93
+ nm0503777 | Mervyn LeRoy       |              51 |            6.74
+ nm0045800 | Lloyd Bacon        |              51 |            6.34
+== ../queries/q03_similar_users.sql
+ similar_user | common_movies | avg_abs_diff 
+--------------+---------------+--------------
+        85821 |            22 |        0.364
+       145866 |            21 |        0.381
+        26054 |            22 |        0.386
+       111490 |            21 |        0.405
+        78982 |            44 |        0.420
+       122932 |            20 |        0.425
+        74538 |            22 |        0.432
+         1038 |            23 |        0.435
+       148003 |            28 |        0.446
+        64785 |            20 |        0.450
+(10 rows)
+
+== ../queries/q04a_rating_trend_by_year.sql
+ rating_year | num_ratings | avg_rating 
+-------------+-------------+------------
+        1995 |           3 |      3.667
+        1996 |     1429361 |      3.545
+        1997 |      625764 |      3.587
+        1998 |      271943 |      3.512
+        1999 |     1058261 |      3.617
+        2000 |     1734305 |      3.575
+        2001 |     1058124 |      3.532
+        2002 |      776103 |      3.486
+        2003 |      919111 |      3.477
+        2004 |     1046974 |      3.431
+        2005 |     1611931 |      3.434
+        2006 |     1037670 |      3.467
+        2007 |      930708 |      3.473
+== ../queries/q04b_rating_trend_by_decade.sql
+ release_decade | num_ratings | avg_rating 
+----------------+-------------+------------
+           1870 |          40 |      2.963
+           1880 |          89 |      2.298
+           1890 |         839 |      2.700
+           1900 |        1580 |      3.353
+           1910 |        2909 |      3.177
+           1920 |       38274 |      3.792
+           1930 |      193257 |      3.806
+           1940 |      304227 |      3.872
+           1950 |      495613 |      3.851
+           1960 |      733873 |      3.797
+           1970 |     1268375 |      3.773
+           1980 |     3189503 |      3.567
+           1990 |     9178583 |      3.468
+== ../queries/q05_movie_details.sql
+   title   | release_year | runtime_minutes |                     genres                      | movielens_avg_rating | movielens_num_ratings | imdb_avg_rating | imdb_num_votes |                                                              top_billed_cast                                                               
+-----------+--------------+-----------------+-------------------------------------------------+----------------------+-----------------------+-----------------+----------------+--------------------------------------------------------------------------------------------------------------------------------------------
+ Toy Story |         1995 |              81 | Adventure, Animation, Children, Comedy, Fantasy |                 3.89 |                 57309 |             8.3 |        1207292 | Tom Hanks, Tim Allen, Don Rickles, Jim Varney, Wallace Shawn, John Ratzenberger, Annie Potts, John Morris, Erik von Detten, Laurie Metcalf
+(1 row)
+
+== ../queries/q06_person_filmography.sql
+ release_year |            title            |    category     |      characters      
+--------------+-----------------------------+-----------------+----------------------
+         1998 | Following                   | editor          | 
+         1998 | Following                   | director        | 
+         1998 | Following                   | writer          | 
+         1998 | Following                   | cinematographer | 
+         1998 | Following                   | producer        | 
+         2000 | Memento                     | director        | 
+         2000 | Memento                     | writer          | 
+         2002 | Insomnia                    | director        | 
+         2005 | Batman Begins               | writer          | 
+         2005 | Batman Begins               | director        | 
+         2006 | The Prestige                | producer        | 
+         2006 | The Prestige                | director        | 
+         2006 | The Prestige                | writer          | 
+== ../queries/q07_movielens_vs_imdb.sql
+                     title                      | release_year | movielens_avg_10pt | imdb_avg_rating | difference 
+------------------------------------------------+--------------+--------------------+-----------------+------------
+ Pokémon the Movie 2000                         |         1999 |               4.01 |             6.1 |      -2.09
+ Pokémon: The First Movie - Mewtwo Strikes Back |         1998 |               4.42 |             6.4 |      -1.98
+ Lawnmower Man 2: Beyond Cyberspace             |         1995 |               4.28 |             2.6 |       1.68
+ Friday the 13th Part VI: Jason Lives           |         1986 |               4.43 |             6.0 |      -1.57
+ Home Alone 2: Lost in New York                 |         1992 |               5.33 |             6.9 |      -1.57
+ Home Alone                                     |         1990 |               6.28 |             7.8 |      -1.52
+ Mighty Morphin Power Rangers: The Movie        |         1995 |               3.91 |             5.4 |      -1.49
+ Psycho II                                      |         1983 |               5.11 |             6.6 |      -1.49
+ The NeverEnding Story III                      |         1994 |               4.64 |             3.2 |       1.44
+ Friday the 13th: The Final Chapter             |         1984 |               4.59 |             6.0 |      -1.41
+ Dumb and Dumber                                |         1994 |               5.93 |             7.3 |      -1.37
+ Problem Child 2                                |         1991 |               3.65 |             5.0 |      -1.35
+ Bride of Chucky                                |         1998 |               4.35 |             5.7 |      -1.35
